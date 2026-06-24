@@ -1,4 +1,4 @@
-.PHONY: help image install build typecheck test run clean
+.PHONY: help all image install build typecheck test run clean
 
 # Image name
 IMAGE_NAME ?= claude-code-dev
@@ -33,6 +33,7 @@ help:
 	@echo "  make image       构建 Docker 开发与测试镜像"
 	@echo "  make install     容器内执行 bun install 安装依赖"
 	@echo "                   结果写入宿主机 node_modules/"
+	@echo "  make all         一键执行全部流程（image→install→build→test）"
 	@echo ""
 	@echo "▶ 构建与检查"
 	@echo "  make build       执行 bun run build 打包项目"
@@ -53,6 +54,10 @@ help:
 
 image:
 	docker build --network=host -t $(IMAGE_NAME) .
+
+all: image install build test
+	@echo ""
+	@echo "✓ 全部流程完成！ 运行: make run ARGS=\"-p '你好'\""
 
 install:
 	$(DOCKER_RUN) bun install
