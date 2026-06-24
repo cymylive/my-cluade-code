@@ -25,11 +25,11 @@ Claude Code 是 Anthropic 推出的 AI 编程助手命令行工具。本项目�
 ### 1. 克隆仓库
 
 ```bash
-git clone https://github.com/MrCatAI/claude-code.git
+git clone https://gitee.com/lynyujiang/my-cluade-code.git
 cd claude-code
 ```
 
-公开仓库: https://github.com/Safphere/claude-code
+公开仓库: https://gitee.com/lynyujiang/my-cluade-code
 
 ### 2. 安装依赖
 
