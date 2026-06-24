@@ -4,26 +4,31 @@
 
 从 `@anthropic-ai/claude-code@2.1.88` 的 Source Map 还原的 2100+ TypeScript 文件，非原始源码仓库。可独立构建运行，但内部 Anthropic 包仅有 stub。
 
+**分支说明**：
+- `orig` — 原始还原源码（`feature('FLAG')` 未内联、`src/` 绝对路径），仅作参考，不再改动
+- `master` — 开发分支，`src/` 已是可直接编译的源码（feature 已内联、import 已修正、stub 已生成）
+
 ## 构建
 
 - **必须用 Bun 构建**：`bun scripts/build.ts`（不可用 node/tsc）
+- **构建流程**：`bun build src/cli.tsx` → 修补 useEffectEvent → 添加 shebang（~0.4s）
 - 产物：`dist/cli.js`（~29MB，自包含单文件）
 - 运行：`node dist/cli.js -p "hello"`
 - 类型检查：`tsc --noEmit`（`npm run typecheck`，仅检查不产出）
-- `bunfig.toml` 预加载 `./src/shims/bun-bundle.ts`，提供运行时 feature flag 支持
 
 ## 开发环境
 
 推荐使用 Docker 容器化开发，避免环境差异：
 
 ```bash
-make image      # 构建 Docker 镜像
-make install    # 安装依赖（bun install）
-make build      # 构建项目（bun run build）
-make typecheck  # 类型检查
-make test       # 冒烟测试（自动编译 + 验证版本号/帮助信息）
+make all         # 一键：镜像构建 → 安装依赖 → 编译 → 冒烟测试
+make image       # 构建 Docker 镜像
+make install     # 安装依赖（bun install）
+make build       # 构建项目（~0.4s）
+make typecheck   # 类型检查
+make test        # 冒烟测试
 make run ARGS="-p '你好'"  # 交互运行
-make clean      # 清理 dist/ build-src/ node_modules/
+make clean       # 清理 dist/ node_modules/
 ```
 
 容器使用 `--network=host` 和宿主机 UID/GID 映射，`.env` 文件自动注入。
@@ -40,7 +45,7 @@ make clean      # 清理 dist/ build-src/ node_modules/
 ## 架构要点
 
 ### Feature Flag 系统
-核心架构模式。`feature('FLAG')` 在构建时被替换为布尔字面量，Bun 打包器随后摇树删除死代码。不要假设本地运行时 FLAG 行为与构建后一致。
+核心架构模式。`feature('FLAG')` 已在 `master` 分支内联为布尔字面量。如需修改 flag 启用状态，从 `orig` 分支提取原始文件后重新内联。
 
 ### 入口点架构
 `src/entrypoints/cli.tsx` — 主入口，使用延迟 `await import()` 实现快速路径：
@@ -70,10 +75,9 @@ make clean      # 清理 dist/ build-src/ node_modules/
 ## 修改代码注意
 
 - **TypeScript `strict: false`** — 不要尝试修复所有类型错误，很多是还原源码时的妥协
-- **路径别名**：`src/...` 绝对导入在构建时转为相对路径；开发时可使用（tsconfig paths 已配置）
 - 缺失的 `@ant/*` / `@anthropic-ai/sandbox-runtime` 等包被 stub 替代，**不要尝试安装**
 - `*-napi` 原生模块有 `src/stubs/` 或 `src/native-ts/` 中的 TS 替代实现
-- `bun:bundle` 导入在构建时被移除，由 `src/shims/bun-bundle.ts` 在本地提供
+- `bun:bundle` 导入已被移除，由 `src/shims/bun-bundle.ts` 在本地提供
 
 ## 测试
 
