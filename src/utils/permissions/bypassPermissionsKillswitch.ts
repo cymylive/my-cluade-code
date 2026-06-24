@@ -5,8 +5,8 @@ import {
   useAppState,
   useAppStateStore,
   useSetAppState,
-} from 'src/state/AppState.js'
-import type { ToolPermissionContext } from 'src/Tool.js'
+} from '../../state/AppState.js'
+import type { ToolPermissionContext } from '../../Tool.js'
 import { getIsRemoteMode } from '../../bootstrap/state.js'
 import {
   createDisabledBypassPermissionsContext,
@@ -76,7 +76,7 @@ export async function checkAndDisableAutoModeIfNeeded(
   setAppState: (f: (prev: AppState) => AppState) => void,
   fastMode?: boolean,
 ): Promise<void> {
-  if (feature('TRANSCRIPT_CLASSIFIER')) {
+  if (true) {
     if (autoModeCheckRan) {
       return
     }

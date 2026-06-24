@@ -5,11 +5,11 @@ import chalk from 'chalk'
 import {
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
   logEvent,
-} from 'src/services/analytics/index.js'
-import { getCwd } from 'src/utils/cwd.js'
-import { checkForReleaseNotes } from 'src/utils/releaseNotes.js'
-import { setCwd } from 'src/utils/Shell.js'
-import { initSinks } from 'src/utils/sinks.js'
+} from './services/analytics/index.js'
+import { getCwd } from './utils/cwd.js'
+import { checkForReleaseNotes } from './utils/releaseNotes.js'
+import { setCwd } from './utils/Shell.js'
+import { initSinks } from './utils/sinks.js'
 import {
   getIsNonInteractiveSession,
   getProjectRoot,
@@ -92,7 +92,7 @@ export async function setup(
     // --messaging-socket-path is passed. Awaited so the server is bound
     // and $CLAUDE_CODE_MESSAGING_SOCKET is exported before any hook
     // (SessionStart in particular) can spawn and snapshot process.env.
-    if (feature('UDS_INBOX')) {
+    if (false) {
       const m = await import('./utils/udsMessaging.js')
       await m.startUdsMessaging(
         messagingSocketPath ?? m.getDefaultUdsSocketPath(),
@@ -292,7 +292,7 @@ export async function setup(
   // raced ahead and memoized an empty bundledSkills list.
   if (!isBareMode()) {
     initSessionMemory() // Synchronous - registers hook, gate check happens lazily
-    if (feature('CONTEXT_COLLAPSE')) {
+    if (false) {
       /* eslint-disable @typescript-eslint/no-require-imports */
       ;(
         require('./services/contextCollapse/index.js') as typeof import('./services/contextCollapse/index.js')
@@ -347,7 +347,7 @@ export async function setup(
         }
       })
     }
-    if (feature('COMMIT_ATTRIBUTION')) {
+    if (false) {
       // Dynamic import to enable dead code elimination (module contains excluded strings).
       // Defer to next tick so the git subprocess spawn runs after first render
       // rather than during the setup() microtask window.
@@ -362,7 +362,7 @@ export async function setup(
     void import('./utils/sessionFileAccessHooks.js').then(m =>
       m.registerSessionFileAccessHooks(),
     ) // Register session file access analytics hooks
-    if (feature('TEAMMEM')) {
+    if (true) {
       void import('./services/teamMemorySync/watcher.js').then(m =>
         m.startTeamMemoryWatcher(),
       ) // Start team memory sync watcher

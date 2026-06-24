@@ -30,7 +30,7 @@ import type { BuiltInAgentDefinition } from './loadAgentsDir.js'
  * orchestration role and has its own delegation model.
  */
 export function isForkSubagentEnabled(): boolean {
-  if (feature('FORK_SUBAGENT')) {
+  if (false) {
     if (isCoordinatorMode()) return false
     if (getIsNonInteractiveSession()) return false
     return true

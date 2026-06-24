@@ -2,37 +2,37 @@ import { feature } from '../../shims/bun-bundle-shim'
 import type { ToolResultBlockParam } from '@anthropic-ai/sdk/resources/index.mjs'
 import uniqBy from 'lodash-es/uniqBy.js'
 import { dirname } from 'path'
-import { getProjectRoot } from 'src/bootstrap/state.js'
+import { getProjectRoot } from '../../bootstrap/state.js'
 import {
   builtInCommandNames,
   findCommand,
   getCommands,
   type PromptCommand,
-} from 'src/commands.js'
+} from '../../commands.js'
 import type {
   Tool,
   ToolCallProgress,
   ToolResult,
   ToolUseContext,
   ValidationResult,
-} from 'src/Tool.js'
-import { buildTool, type ToolDef } from 'src/Tool.js'
-import type { Command } from 'src/types/command.js'
+} from '../../Tool.js'
+import { buildTool, type ToolDef } from '../../Tool.js'
+import type { Command } from '../../types/command.js'
 import type {
   AssistantMessage,
   AttachmentMessage,
   Message,
   SystemMessage,
   UserMessage,
-} from 'src/types/message.js'
-import { logForDebugging } from 'src/utils/debug.js'
-import type { PermissionDecision } from 'src/utils/permissions/PermissionResult.js'
-import { getRuleByContentsForTool } from 'src/utils/permissions/permissions.js'
+} from '../../types/message.js'
+import { logForDebugging } from '../../utils/debug.js'
+import type { PermissionDecision } from '../../utils/permissions/PermissionResult.js'
+import { getRuleByContentsForTool } from '../../utils/permissions/permissions.js'
 import {
   isOfficialMarketplaceName,
   parsePluginIdentifier,
-} from 'src/utils/plugins/pluginIdentifier.js'
-import { buildPluginCommandTelemetryFields } from 'src/utils/telemetry/pluginTelemetry.js'
+} from '../../utils/plugins/pluginIdentifier.js'
+import { buildPluginCommandTelemetryFields } from '../../utils/telemetry/pluginTelemetry.js'
 import { z } from 'zod/v4'
 import {
   addInvokedSkill,
@@ -102,10 +102,10 @@ import type { SkillToolProgress as Progress } from '../../types/tools.js'
 // pull in akiBackend.ts (via remoteSkillLoader → akiBackend), which has
 // module-level memoize()/lazySchema() consts that survive tree-shaking as
 // side-effecting initializers. All usages are inside
-// feature('EXPERIMENTAL_SKILL_SEARCH') guards, so remoteSkillModules is
+// false guards, so remoteSkillModules is
 // non-null at every call site.
 /* eslint-disable @typescript-eslint/no-require-imports */
-const remoteSkillModules = feature('EXPERIMENTAL_SKILL_SEARCH')
+const remoteSkillModules = false
   ? {
       ...(require('../../services/skillSearch/remoteSkillState.js') as typeof import('../../services/skillSearch/remoteSkillState.js')),
       ...(require('../../services/skillSearch/remoteSkillLoader.js') as typeof import('../../services/skillSearch/remoteSkillLoader.js')),
@@ -137,7 +137,7 @@ async function executeForkedSkill(
     isBuiltIn || isBundled || isOfficialSkill ? commandName : 'custom'
 
   const wasDiscoveredField =
-    feature('EXPERIMENTAL_SKILL_SEARCH') &&
+    false &&
     remoteSkillModules!.isSkillSearchEnabled()
       ? {
           was_discovered:
@@ -375,7 +375,7 @@ export const SkillTool: Tool<InputSchema, Output, Progress> = buildTool({
     // `_canonical_<slug>` names before local command lookup since remote
     // skills are not in the local command registry.
     if (
-      feature('EXPERIMENTAL_SKILL_SEARCH') &&
+      false &&
       process.env.USER_TYPE === 'ant'
     ) {
       const slug = remoteSkillModules!.stripCanonicalPrefix(
@@ -490,7 +490,7 @@ export const SkillTool: Tool<InputSchema, Output, Progress> = buildTool({
     // deny rule is honored (same pattern as safe-properties auto-allow below).
     // The skill content itself is canonical/curated, not user-authored.
     if (
-      feature('EXPERIMENTAL_SKILL_SEARCH') &&
+      false &&
       process.env.USER_TYPE === 'ant'
     ) {
       const slug = remoteSkillModules!.stripCanonicalPrefix(commandName)
@@ -603,7 +603,7 @@ export const SkillTool: Tool<InputSchema, Output, Progress> = buildTool({
     // Remote skills are declarative markdown so no slash-command expansion
     // (no !command substitution, no $ARGUMENTS interpolation) is needed.
     if (
-      feature('EXPERIMENTAL_SKILL_SEARCH') &&
+      false &&
       process.env.USER_TYPE === 'ant'
     ) {
       const slug = remoteSkillModules!.stripCanonicalPrefix(commandName)
@@ -659,7 +659,7 @@ export const SkillTool: Tool<InputSchema, Output, Progress> = buildTool({
       isBuiltIn || isBundled || isOfficialSkill ? commandName : 'custom'
 
     const wasDiscoveredField =
-      feature('EXPERIMENTAL_SKILL_SEARCH') &&
+      false &&
       remoteSkillModules!.isSkillSearchEnabled()
         ? {
             was_discovered:
@@ -963,7 +963,7 @@ function extractUrlScheme(url: string): 'gs' | 'http' | 'https' | 's3' {
  * The skill is also registered with addInvokedSkill so it survives compaction
  * (same as local skills).
  *
- * Only called from within a feature('EXPERIMENTAL_SKILL_SEARCH') guard in
+ * Only called from within a false guard in
  * call() — remoteSkillModules is non-null here.
  */
 async function executeRemoteSkill(

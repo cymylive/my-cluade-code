@@ -1,6 +1,7 @@
 import { c as _c } from "react/compiler-runtime";
 import { feature } from '../shims/bun-bundle-shim';
-import React, { useContext, useEffect, useEffectEvent, useState, useSyncExternalStore } from 'react';
+import { useEffectEvent } from '../shims/react-polyfill.js'
+import React, { useContext, useEffect, useState, useSyncExternalStore } from 'react';
 import { MailboxProvider } from '../context/mailbox.js';
 import { useSettingsChange } from '../hooks/useSettingsChange.js';
 import { logForDebugging } from '../utils/debug.js';
@@ -13,7 +14,7 @@ import { createStore } from './store.js';
 /* eslint-disable @typescript-eslint/no-require-imports */
 const VoiceProvider: (props: {
   children: React.ReactNode;
-}) => React.ReactNode = feature('VOICE_MODE') ? require('../context/voice.js').VoiceProvider : ({
+}) => React.ReactNode = false ? require('../context/voice.js').VoiceProvider : ({
   children
 }) => children;
 

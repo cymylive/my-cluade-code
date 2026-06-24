@@ -38,14 +38,14 @@ import { resourceFromAttributes as _rfa,
   setLoggerProvider,
   setMeterProvider,
   setTracerProvider,
-} from 'src/bootstrap/state.js'
+} from '../../bootstrap/state.js'
 import { resourceFromAttributes as _rfa,
   getOtelHeadersFromHelper,
   getSubscriptionType,
   is1PApiCustomer,
   isClaudeAISubscriber,
-} from 'src/utils/auth.js'
-import { resourceFromAttributes as _rfa, getPlatform, getWslVersion } from 'src/utils/platform.js'
+} from '../auth.js'
+import { resourceFromAttributes as _rfa, getPlatform, getWslVersion } from '../platform.js'
 
 import { resourceFromAttributes as _rfa, getCACertificates } from '../caCerts.js'
 import { resourceFromAttributes as _rfa, registerCleanup } from '../cleanupRegistry.js'

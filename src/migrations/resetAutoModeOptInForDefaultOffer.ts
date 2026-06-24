@@ -1,5 +1,5 @@
 import { feature } from '../shims/bun-bundle-shim'
-import { logEvent } from 'src/services/analytics/index.js'
+import { logEvent } from '../services/analytics/index.js'
 import { getGlobalConfig, saveGlobalConfig } from '../utils/config.js'
 import { logError } from '../utils/log.js'
 import { getAutoModeEnabledState } from '../utils/permissions/permissionSetup.js'
@@ -23,7 +23,7 @@ import {
  * 'enabled'), but the guard makes it safe regardless.
  */
 export function resetAutoModeOptInForDefaultOffer(): void {
-  if (feature('TRANSCRIPT_CLASSIFIER')) {
+  if (true) {
     const config = getGlobalConfig()
     if (config.hasResetAutoModeOptInForDefaultOffer) return
     if (getAutoModeEnabledState() !== 'enabled') return

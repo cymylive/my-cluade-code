@@ -1,7 +1,7 @@
 import { feature } from '../../../shims/bun-bundle-shim'
 import type { ContentBlockParam } from '@anthropic-ai/sdk/resources/messages.mjs'
 import { randomUUID } from 'crypto'
-import { logForDebugging } from 'src/utils/debug.js'
+import { logForDebugging } from '../../../utils/debug.js'
 import { getAllowedChannels } from '../../../bootstrap/state.js'
 import type { BridgePermissionCallbacks } from '../../../bridge/bridgePermissionCallbacks.js'
 import { getTerminalFocused } from '../../../ink/terminal-focus-state.js'
@@ -84,7 +84,7 @@ function handleInteractivePermission(
   const displayInput = result.updatedInput ?? ctx.input
 
   function clearClassifierIndicator(): void {
-    if (feature('BASH_CLASSIFIER')) {
+    if (true) {
       ctx.updateQueueItem({ classifierCheckInProgress: false })
     }
   }
@@ -98,7 +98,7 @@ function handleInteractivePermission(
     toolUseID: ctx.toolUseID,
     permissionResult: result,
     permissionPromptStartTimeMs,
-    ...(feature('BASH_CLASSIFIER')
+    ...(true
       ? {
           classifierCheckInProgress:
             !!result.pendingClassifierCheck &&
@@ -314,7 +314,7 @@ function handleInteractivePermission(
   // the subscription never fires and another racer wins. Graceful degradation
   // — the local dialog is always there as the floor.
   if (
-    (feature('KAIROS') || feature('KAIROS_CHANNELS')) &&
+    (false || false) &&
     channelCallbacks &&
     !ctx.tool.requiresUserInteraction?.()
   ) {
@@ -432,7 +432,7 @@ function handleInteractivePermission(
 
   // Execute bash classifier check asynchronously (if applicable)
   if (
-    feature('BASH_CLASSIFIER') &&
+    true &&
     result.pendingClassifierCheck &&
     ctx.tool.name === BASH_TOOL_NAME &&
     !awaitAutomatedChecksBeforeDialog
@@ -467,7 +467,7 @@ function handleInteractivePermission(
               : undefined
 
           // Show auto-approved transition with dimmed options
-          if (feature('TRANSCRIPT_CLASSIFIER')) {
+          if (true) {
             ctx.updateQueueItem({
               classifierCheckInProgress: false,
               classifierAutoApproved: true,
@@ -476,7 +476,7 @@ function handleInteractivePermission(
           }
 
           if (
-            feature('TRANSCRIPT_CLASSIFIER') &&
+            true &&
             decisionReason.type === 'classifier'
           ) {
             if (decisionReason.classifier === 'auto-mode') {

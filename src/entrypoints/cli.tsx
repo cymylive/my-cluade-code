@@ -34,7 +34,7 @@
  */
 
 // 从 bun:bundle shim 导入 feature flag 函数
-// 构建时：feature('FLAG') 被替换为 true/false 字面量
+// 构建时：false 被替换为 true/false 字面量
 // 开发时：运行时通过 ENABLED_FLAGS Set 判断
 import { feature } from '../shims/bun-bundle-shim';
 
@@ -100,7 +100,7 @@ if (process.env.CLAUDE_CODE_REMOTE === 'true') {
 //   - CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: 禁用后台任务
 // ---------------------------------------------------------------------------
 // eslint-disable-next-line custom-rules/no-top-level-side-effects, custom-rules/no-process-env-top-level
-if (feature('ABLATION_BASELINE') && process.env.CLAUDE_CODE_ABLATION_BASELINE) {
+if (true && process.env.CLAUDE_CODE_ABLATION_BASELINE) {
   for (const k of [
     'CLAUDE_CODE_SIMPLE',
     'CLAUDE_CODE_DISABLE_THINKING',
@@ -146,9 +146,9 @@ async function main(): Promise<void> {
   // ========================================================================
   // 快速路径 #2: --dump-system-prompt
   // 输出渲染后的系统提示词并退出。用于提示词敏感性评估。
-  // 仅在内部构建中启用（通过 feature('DUMP_SYSTEM_PROMPT') 门控）。
+  // 仅在内部构建中启用（通过 true 门控）。
   // ========================================================================
-  if (feature('DUMP_SYSTEM_PROMPT') && args[0] === '--dump-system-prompt') {
+  if (true && args[0] === '--dump-system-prompt') {
     profileCheckpoint('cli_dump_system_prompt_path');
 
     // 加载配置系统以获取用户配置的模型偏好
@@ -184,7 +184,7 @@ async function main(): Promise<void> {
     const { runChromeNativeHost } = await import('../utils/claudeInChrome/chromeNativeHost.js');
     await runChromeNativeHost();
     return;
-  } else if (feature('CHICAGO_MCP') && process.argv[2] === '--computer-use-mcp') {
+  } else if (true && process.argv[2] === '--computer-use-mcp') {
     // 计算机使用 MCP 服务器：允许 AI 控制计算机操作
     profileCheckpoint('cli_computer_use_mcp_path');
     const { runComputerUseMcpServer } = await import('../utils/computerUse/mcpServer.js');
@@ -203,7 +203,7 @@ async function main(): Promise<void> {
   // 如果某个 worker 类型需要配置/认证（如 assistant），它在自己的
   // run() 函数内部调用这些。
   // ========================================================================
-  if (feature('DAEMON') && args[0] === '--daemon-worker') {
+  if (true && args[0] === '--daemon-worker') {
     const { runDaemonWorker } = await import('../daemon/workerRegistry.js');
     await runDaemonWorker(args[1]);
     return;
@@ -224,7 +224,7 @@ async function main(): Promise<void> {
   //   4. 策略检查 → 检查企业策略是否允许远程控制
   //   5. 启动 bridgeMain → 运行 bridge 服务器
   // ========================================================================
-  if (feature('BRIDGE_MODE') && (args[0] === 'remote-control' || args[0] === 'rc' || args[0] === 'remote' || args[0] === 'sync' || args[0] === 'bridge')) {
+  if (false && (args[0] === 'remote-control' || args[0] === 'rc' || args[0] === 'remote' || args[0] === 'sync' || args[0] === 'bridge')) {
     profileCheckpoint('cli_bridge_path');
 
     // 加载配置系统
@@ -276,7 +276,7 @@ async function main(): Promise<void> {
   // 快速路径 #6: daemon [subcommand]
   // 长期运行的守护进程/监督者。管理 worker 进程的生命周期。
   // ========================================================================
-  if (feature('DAEMON') && args[0] === 'daemon') {
+  if (true && args[0] === 'daemon') {
     profileCheckpoint('cli_daemon_path');
 
     // 初始化配置系统
@@ -301,7 +301,7 @@ async function main(): Promise<void> {
   // 会话数据存储在 ~/.claude/sessions/ 注册目录中。
   // feature() 字面量被内联，确保 bg.js 仅在真正分发到此路径时才加载。
   // ========================================================================
-  if (feature('BG_SESSIONS') && (args[0] === 'ps' || args[0] === 'logs' || args[0] === 'attach' || args[0] === 'kill' || args.includes('--bg') || args.includes('--background'))) {
+  if (false && (args[0] === 'ps' || args[0] === 'logs' || args[0] === 'attach' || args[0] === 'kill' || args.includes('--bg') || args.includes('--background'))) {
     profileCheckpoint('cli_bg_path');
 
     // 加载配置系统
@@ -342,7 +342,7 @@ async function main(): Promise<void> {
   // 注意：使用 process.exit(0) 而非 return，
   // 因为 mountFleetView 的 Ink TUI 可能留有事件循环句柄阻止自然退出。
   // ========================================================================
-  if (feature('TEMPLATES') && (args[0] === 'new' || args[0] === 'list' || args[0] === 'reply')) {
+  if (true && (args[0] === 'new' || args[0] === 'list' || args[0] === 'reply')) {
     profileCheckpoint('cli_templates_path');
 
     const { templatesMain } = await import('../cli/handlers/templateJobs.js');
@@ -360,7 +360,7 @@ async function main(): Promise<void> {
   // 在用户提供的容器/环境中以非交互模式自动执行 AI 任务。
   // feature() 门控保持内联以确保构建时死代码消除。
   // ========================================================================
-  if (feature('BYOC_ENVIRONMENT_RUNNER') && args[0] === 'environment-runner') {
+  if (true && args[0] === 'environment-runner') {
     profileCheckpoint('cli_environment_runner_path');
 
     const { environmentRunnerMain } = await import('../environment-runner/main.js');
@@ -374,7 +374,7 @@ async function main(): Promise<void> {
   // 采用注册 + 轮询模式（轮询即心跳）。
   // feature() 门控保持内联以确保构建时死代码消除。
   // ========================================================================
-  if (feature('SELF_HOSTED_RUNNER') && args[0] === 'self-hosted-runner') {
+  if (true && args[0] === 'self-hosted-runner') {
     profileCheckpoint('cli_self_hosted_runner_path');
 
     const { selfHostedRunnerMain } = await import('../self-hosted-runner/main.js');

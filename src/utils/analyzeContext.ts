@@ -3,8 +3,8 @@ import type { Anthropic } from '@anthropic-ai/sdk'
 import {
   getSystemPrompt,
   SYSTEM_PROMPT_DYNAMIC_BOUNDARY,
-} from 'src/constants/prompts.js'
-import { microcompactMessages } from 'src/services/compact/microCompact.js'
+} from '../constants/prompts.js'
+import { microcompactMessages } from '../services/compact/microCompact.js'
 import { getSdkBetas } from '../bootstrap/state.js'
 import { getCommandName } from '../commands.js'
 import { getSystemContext } from '../context.js'
@@ -1111,12 +1111,12 @@ export async function analyzeContextUsage(
   // shouldAutoCompact, so the 33k buffer shown here would be a lie too.
   let reservedTokens = 0
   let skipReservedBuffer = false
-  if (feature('REACTIVE_COMPACT')) {
+  if (false) {
     if (getFeatureValue_CACHED_MAY_BE_STALE('tengu_cobalt_raccoon', false)) {
       skipReservedBuffer = true
     }
   }
-  if (feature('CONTEXT_COLLAPSE')) {
+  if (false) {
     /* eslint-disable @typescript-eslint/no-require-imports */
     const { isContextCollapseEnabled } =
       require('../services/contextCollapse/index.js') as typeof import('../services/contextCollapse/index.js')

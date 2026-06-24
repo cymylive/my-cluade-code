@@ -12,22 +12,22 @@ import {
   getTeleportedSessionInfo,
   markFirstTeleportMessageLogged,
   setLastApiCompletionTimestamp,
-} from 'src/bootstrap/state.js'
-import type { QueryChainTracking } from 'src/Tool.js'
-import { isConnectorTextBlock } from 'src/types/connectorText.js'
-import type { AssistantMessage } from 'src/types/message.js'
-import { logForDebugging } from 'src/utils/debug.js'
-import type { EffortLevel } from 'src/utils/effort.js'
-import { logError } from 'src/utils/log.js'
-import { getAPIProviderForStatsig } from 'src/utils/model/providers.js'
-import type { PermissionMode } from 'src/utils/permissions/PermissionMode.js'
-import { jsonStringify } from 'src/utils/slowOperations.js'
-import { logOTelEvent } from 'src/utils/telemetry/events.js'
+} from '../../bootstrap/state.js'
+import type { QueryChainTracking } from '../../Tool.js'
+import { isConnectorTextBlock } from '../../types/connectorText.js'
+import type { AssistantMessage } from '../../types/message.js'
+import { logForDebugging } from '../../utils/debug.js'
+import type { EffortLevel } from '../../utils/effort.js'
+import { logError } from '../../utils/log.js'
+import { getAPIProviderForStatsig } from '../../utils/model/providers.js'
+import type { PermissionMode } from '../../utils/permissions/PermissionMode.js'
+import { jsonStringify } from '../../utils/slowOperations.js'
+import { logOTelEvent } from '../../utils/telemetry/events.js'
 import {
   endLLMRequestSpan,
   isBetaTracingEnabled,
   type Span,
-} from 'src/utils/telemetry/sessionTracing.js'
+} from '../../utils/telemetry/sessionTracing.js'
 import type { NonNullableUsage } from '../../entrypoints/sdk/sdkUtilityTypes.js'
 import { consumeInvokingRequestId } from '../../utils/agentContext.js'
 import {
@@ -555,7 +555,7 @@ function logAPISuccess({
     // Log cache_deleted_input_tokens for cache editing analysis. Casts needed
     // because the field is intentionally not on NonNullableUsage (excluded from
     // external builds). Set by updateUsage() when cache editing is active.
-    ...(feature('CACHED_MICROCOMPACT') &&
+    ...(true &&
     ((usage as unknown as { cache_deleted_input_tokens?: number })
       .cache_deleted_input_tokens ?? 0) > 0
       ? {
@@ -659,7 +659,7 @@ export function logAPISuccessAndDuration({
       for (const block of msg.message.content) {
         if (block.type === 'text') {
           textLen += block.text.length
-        } else if (feature('CONNECTOR_TEXT') && isConnectorTextBlock(block)) {
+        } else if (true && isConnectorTextBlock(block)) {
           connectorCount++
         } else if (block.type === 'thinking') {
           thinkingLen += block.thinking.length

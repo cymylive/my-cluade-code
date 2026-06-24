@@ -5,41 +5,41 @@ import { dirname } from 'path'
 import {
   downloadUserSettings,
   redownloadUserSettings,
-} from 'src/services/settingsSync/index.js'
-import { waitForRemoteManagedSettingsToLoad } from 'src/services/remoteManagedSettings/index.js'
-import { StructuredIO } from 'src/cli/structuredIO.js'
-import { RemoteIO } from 'src/cli/remoteIO.js'
+} from '../services/settingsSync/index.js'
+import { waitForRemoteManagedSettingsToLoad } from '../services/remoteManagedSettings/index.js'
+import { StructuredIO } from './structuredIO.js'
+import { RemoteIO } from './remoteIO.js'
 import {
   type Command,
   formatDescriptionWithSource,
   getCommandName,
-} from 'src/commands.js'
-import { createStreamlinedTransformer } from 'src/utils/streamlinedTransform.js'
-import { installStreamJsonStdoutGuard } from 'src/utils/streamJsonStdoutGuard.js'
-import type { ToolPermissionContext } from 'src/Tool.js'
-import type { ThinkingConfig } from 'src/utils/thinking.js'
-import { assembleToolPool, filterToolsByDenyRules } from 'src/tools.js'
+} from '../commands.js'
+import { createStreamlinedTransformer } from '../utils/streamlinedTransform.js'
+import { installStreamJsonStdoutGuard } from '../utils/streamJsonStdoutGuard.js'
+import type { ToolPermissionContext } from '../Tool.js'
+import type { ThinkingConfig } from '../utils/thinking.js'
+import { assembleToolPool, filterToolsByDenyRules } from '../tools.js'
 import uniqBy from 'lodash-es/uniqBy.js'
-import { uniq } from 'src/utils/array.js'
-import { mergeAndFilterTools } from 'src/utils/toolPool.js'
+import { uniq } from '../utils/array.js'
+import { mergeAndFilterTools } from '../utils/toolPool.js'
 import {
   logEvent,
   type AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS,
-} from 'src/services/analytics/index.js'
-import { getFeatureValue_CACHED_MAY_BE_STALE } from 'src/services/analytics/growthbook.js'
-import { logForDebugging } from 'src/utils/debug.js'
+} from '../services/analytics/index.js'
+import { getFeatureValue_CACHED_MAY_BE_STALE } from '../services/analytics/growthbook.js'
+import { logForDebugging } from '../utils/debug.js'
 import {
   logForDiagnosticsNoPII,
   withDiagnosticsTiming,
-} from 'src/utils/diagLogs.js'
-import { toolMatchesName, type Tool, type Tools } from 'src/Tool.js'
+} from '../utils/diagLogs.js'
+import { toolMatchesName, type Tool, type Tools } from '../Tool.js'
 import {
   type AgentDefinition,
   isBuiltInAgent,
   parseAgentsFromJson,
-} from 'src/tools/AgentTool/loadAgentsDir.js'
-import type { Message, NormalizedUserMessage } from 'src/types/message.js'
-import type { QueuedCommand } from 'src/types/textInputTypes.js'
+} from '../tools/AgentTool/loadAgentsDir.js'
+import type { Message, NormalizedUserMessage } from '../types/message.js'
+import type { QueuedCommand } from '../types/textInputTypes.js'
 import {
   dequeue,
   dequeueAllMatching,
@@ -48,8 +48,8 @@ import {
   peek,
   subscribeToCommandQueue,
   getCommandsByMaxPriority,
-} from 'src/utils/messageQueueManager.js'
-import { notifyCommandLifecycle } from 'src/utils/commandLifecycle.js'
+} from '../utils/messageQueueManager.js'
+import { notifyCommandLifecycle } from '../utils/commandLifecycle.js'
 import {
   getSessionState,
   notifySessionStateChanged,
@@ -57,56 +57,56 @@ import {
   setPermissionModeChangedListener,
   type RequiresActionDetails,
   type SessionExternalMetadata,
-} from 'src/utils/sessionState.js'
-import { externalMetadataToAppState } from 'src/state/onChangeAppState.js'
-import { getInMemoryErrors, logError, logMCPDebug } from 'src/utils/log.js'
+} from '../utils/sessionState.js'
+import { externalMetadataToAppState } from '../state/onChangeAppState.js'
+import { getInMemoryErrors, logError, logMCPDebug } from '../utils/log.js'
 import {
   writeToStdout,
   registerProcessOutputErrorHandlers,
-} from 'src/utils/process.js'
-import type { Stream } from 'src/utils/stream.js'
-import { EMPTY_USAGE } from 'src/services/api/logging.js'
+} from '../utils/process.js'
+import type { Stream } from '../utils/stream.js'
+import { EMPTY_USAGE } from '../services/api/logging.js'
 import {
   loadConversationForResume,
   type TurnInterruptionState,
-} from 'src/utils/conversationRecovery.js'
+} from '../utils/conversationRecovery.js'
 import type {
   MCPServerConnection,
   McpSdkServerConfig,
   ScopedMcpServerConfig,
-} from 'src/services/mcp/types.js'
+} from '../services/mcp/types.js'
 import {
   ChannelMessageNotificationSchema,
   gateChannelServer,
   wrapChannelMessage,
   findChannelEntry,
-} from 'src/services/mcp/channelNotification.js'
+} from '../services/mcp/channelNotification.js'
 import {
   isChannelAllowlisted,
   isChannelsEnabled,
-} from 'src/services/mcp/channelAllowlist.js'
-import { parsePluginIdentifier } from 'src/utils/plugins/pluginIdentifier.js'
-import { validateUuid } from 'src/utils/uuid.js'
-import { fromArray } from 'src/utils/generators.js'
-import { ask } from 'src/QueryEngine.js'
-import type { PermissionPromptTool } from 'src/utils/queryHelpers.js'
+} from '../services/mcp/channelAllowlist.js'
+import { parsePluginIdentifier } from '../utils/plugins/pluginIdentifier.js'
+import { validateUuid } from '../utils/uuid.js'
+import { fromArray } from '../utils/generators.js'
+import { ask } from '../QueryEngine.js'
+import type { PermissionPromptTool } from '../utils/queryHelpers.js'
 import {
   createFileStateCacheWithSizeLimit,
   mergeFileStateCaches,
   READ_FILE_STATE_CACHE_SIZE,
-} from 'src/utils/fileStateCache.js'
-import { expandPath } from 'src/utils/path.js'
-import { extractReadFilesFromMessages } from 'src/utils/queryHelpers.js'
-import { registerHookEventHandler } from 'src/utils/hooks/hookEvents.js'
-import { executeFilePersistence } from 'src/utils/filePersistence/filePersistence.js'
-import { finalizePendingAsyncHooks } from 'src/utils/hooks/AsyncHookRegistry.js'
+} from '../utils/fileStateCache.js'
+import { expandPath } from '../utils/path.js'
+import { extractReadFilesFromMessages } from '../utils/queryHelpers.js'
+import { registerHookEventHandler } from '../utils/hooks/hookEvents.js'
+import { executeFilePersistence } from '../utils/filePersistence/filePersistence.js'
+import { finalizePendingAsyncHooks } from '../utils/hooks/AsyncHookRegistry.js'
 import {
   gracefulShutdown,
   gracefulShutdownSync,
   isShuttingDown,
-} from 'src/utils/gracefulShutdown.js'
-import { registerCleanup } from 'src/utils/cleanupRegistry.js'
-import { createIdleTimeoutManager } from 'src/utils/idleTimeout.js'
+} from '../utils/gracefulShutdown.js'
+import { registerCleanup } from '../utils/cleanupRegistry.js'
+import { createIdleTimeoutManager } from '../utils/idleTimeout.js'
 import type {
   SDKStatus,
   ModelInfo,
@@ -117,7 +117,7 @@ import type {
   McpServerConfigForProcessTransport,
   McpServerStatus,
   RewindFilesResult,
-} from 'src/entrypoints/agentSdkTypes.js'
+} from '../entrypoints/agentSdkTypes.js'
 import type {
   StdoutMessage,
   SDKControlInitializeRequest,
@@ -126,82 +126,82 @@ import type {
   SDKControlResponse,
   SDKControlMcpSetServersResponse,
   SDKControlReloadPluginsResponse,
-} from 'src/entrypoints/sdk/controlTypes.js'
+} from '../entrypoints/sdk/controlTypes.js'
 import type { PermissionMode } from '@anthropic-ai/claude-agent-sdk'
-import type { PermissionMode as InternalPermissionMode } from 'src/types/permissions.js'
+import type { PermissionMode as InternalPermissionMode } from '../types/permissions.js'
 import { cwd } from 'process'
-import { getCwd } from 'src/utils/cwd.js'
+import { getCwd } from '../utils/cwd.js'
 import omit from 'lodash-es/omit.js'
 import reject from 'lodash-es/reject.js'
-import { isPolicyAllowed } from 'src/services/policyLimits/index.js'
-import type { ReplBridgeHandle } from 'src/bridge/replBridge.js'
-import { getRemoteSessionUrl } from 'src/constants/product.js'
-import { buildBridgeConnectUrl } from 'src/bridge/bridgeStatusUtil.js'
-import { extractInboundMessageFields } from 'src/bridge/inboundMessages.js'
-import { resolveAndPrepend } from 'src/bridge/inboundAttachments.js'
-import type { CanUseToolFn } from 'src/hooks/useCanUseTool.js'
-import { hasPermissionsToUseTool } from 'src/utils/permissions/permissions.js'
-import { safeParseJSON } from 'src/utils/json.js'
+import { isPolicyAllowed } from '../services/policyLimits/index.js'
+import type { ReplBridgeHandle } from '../bridge/replBridge.js'
+import { getRemoteSessionUrl } from '../constants/product.js'
+import { buildBridgeConnectUrl } from '../bridge/bridgeStatusUtil.js'
+import { extractInboundMessageFields } from '../bridge/inboundMessages.js'
+import { resolveAndPrepend } from '../bridge/inboundAttachments.js'
+import type { CanUseToolFn } from '../hooks/useCanUseTool.js'
+import { hasPermissionsToUseTool } from '../utils/permissions/permissions.js'
+import { safeParseJSON } from '../utils/json.js'
 import {
   outputSchema as permissionToolOutputSchema,
   permissionPromptToolResultToPermissionDecision,
-} from 'src/utils/permissions/PermissionPromptToolResultSchema.js'
-import { createAbortController } from 'src/utils/abortController.js'
-import { createCombinedAbortSignal } from 'src/utils/combinedAbortSignal.js'
-import { generateSessionTitle } from 'src/utils/sessionTitle.js'
-import { buildSideQuestionFallbackParams } from 'src/utils/queryContext.js'
-import { runSideQuestion } from 'src/utils/sideQuestion.js'
+} from '../utils/permissions/PermissionPromptToolResultSchema.js'
+import { createAbortController } from '../utils/abortController.js'
+import { createCombinedAbortSignal } from '../utils/combinedAbortSignal.js'
+import { generateSessionTitle } from '../utils/sessionTitle.js'
+import { buildSideQuestionFallbackParams } from '../utils/queryContext.js'
+import { runSideQuestion } from '../utils/sideQuestion.js'
 import {
   processSessionStartHooks,
   processSetupHooks,
   takeInitialUserMessage,
-} from 'src/utils/sessionStart.js'
+} from '../utils/sessionStart.js'
 import {
   DEFAULT_OUTPUT_STYLE_NAME,
   getAllOutputStyles,
-} from 'src/constants/outputStyles.js'
-import { TEAMMATE_MESSAGE_TAG, TICK_TAG } from 'src/constants/xml.js'
+} from '../constants/outputStyles.js'
+import { TEAMMATE_MESSAGE_TAG, TICK_TAG } from '../constants/xml.js'
 import {
   getSettings_DEPRECATED,
   getSettingsWithSources,
-} from 'src/utils/settings/settings.js'
-import { settingsChangeDetector } from 'src/utils/settings/changeDetector.js'
-import { applySettingsChange } from 'src/utils/settings/applySettingsChange.js'
+} from '../utils/settings/settings.js'
+import { settingsChangeDetector } from '../utils/settings/changeDetector.js'
+import { applySettingsChange } from '../utils/settings/applySettingsChange.js'
 import {
   isFastModeAvailable,
   isFastModeEnabled,
   isFastModeSupportedByModel,
   getFastModeState,
-} from 'src/utils/fastMode.js'
+} from '../utils/fastMode.js'
 import {
   isAutoModeGateEnabled,
   getAutoModeUnavailableNotification,
   getAutoModeUnavailableReason,
   isBypassPermissionsModeDisabled,
   transitionPermissionMode,
-} from 'src/utils/permissions/permissionSetup.js'
+} from '../utils/permissions/permissionSetup.js'
 import {
   tryGenerateSuggestion,
   logSuggestionOutcome,
   logSuggestionSuppressed,
   type PromptVariant,
-} from 'src/services/PromptSuggestion/promptSuggestion.js'
-import { getLastCacheSafeParams } from 'src/utils/forkedAgent.js'
-import { getAccountInformation } from 'src/utils/auth.js'
-import { OAuthService } from 'src/services/oauth/index.js'
-import { installOAuthTokens } from 'src/cli/handlers/auth.js'
-import { getAPIProvider } from 'src/utils/model/providers.js'
-import type { HookCallbackMatcher } from 'src/types/hooks.js'
-import { AwsAuthStatusManager } from 'src/utils/awsAuthStatusManager.js'
-import type { HookEvent } from 'src/entrypoints/agentSdkTypes.js'
+} from '../services/PromptSuggestion/promptSuggestion.js'
+import { getLastCacheSafeParams } from '../utils/forkedAgent.js'
+import { getAccountInformation } from '../utils/auth.js'
+import { OAuthService } from '../services/oauth/index.js'
+import { installOAuthTokens } from './handlers/auth.js'
+import { getAPIProvider } from '../utils/model/providers.js'
+import type { HookCallbackMatcher } from '../types/hooks.js'
+import { AwsAuthStatusManager } from '../utils/awsAuthStatusManager.js'
+import type { HookEvent } from '../entrypoints/agentSdkTypes.js'
 import {
   registerHookCallbacks,
   setInitJsonSchema,
   getInitJsonSchema,
   setSdkAgentProgressSummariesEnabled,
-} from 'src/bootstrap/state.js'
-import { createSyntheticOutputTool } from 'src/tools/SyntheticOutputTool/SyntheticOutputTool.js'
-import { parseSessionIdentifier } from 'src/utils/sessionUrl.js'
+} from '../bootstrap/state.js'
+import { createSyntheticOutputTool } from '../tools/SyntheticOutputTool/SyntheticOutputTool.js'
+import { parseSessionIdentifier } from '../utils/sessionUrl.js'
 import {
   hydrateRemoteSession,
   hydrateFromCCRv2InternalEvents,
@@ -213,8 +213,8 @@ import {
   saveMode,
   saveAiGeneratedTitle,
   restoreSessionMetadata,
-} from 'src/utils/sessionStorage.js'
-import { incrementPromptCount } from 'src/utils/commitAttribution.js'
+} from '../utils/sessionStorage.js'
+import { incrementPromptCount } from '../utils/commitAttribution.js'
 import {
   setupSdkMcpClients,
   connectToServer,
@@ -222,64 +222,64 @@ import {
   fetchToolsForClient,
   areMcpConfigsEqual,
   reconnectMcpServerImpl,
-} from 'src/services/mcp/client.js'
+} from '../services/mcp/client.js'
 import {
   filterMcpServersByPolicy,
   getMcpConfigByName,
   isMcpServerDisabled,
   setMcpServerEnabled,
-} from 'src/services/mcp/config.js'
+} from '../services/mcp/config.js'
 import {
   performMCPOAuthFlow,
   revokeServerTokens,
-} from 'src/services/mcp/auth.js'
+} from '../services/mcp/auth.js'
 import {
   runElicitationHooks,
   runElicitationResultHooks,
-} from 'src/services/mcp/elicitationHandler.js'
-import { executeNotificationHooks } from 'src/utils/hooks.js'
+} from '../services/mcp/elicitationHandler.js'
+import { executeNotificationHooks } from '../utils/hooks.js'
 import {
   ElicitRequestSchema,
   ElicitationCompleteNotificationSchema,
 } from '@modelcontextprotocol/sdk/types.js'
-import { getMcpPrefix } from 'src/services/mcp/mcpStringUtils.js'
+import { getMcpPrefix } from '../services/mcp/mcpStringUtils.js'
 import {
   commandBelongsToServer,
   filterToolsByServer,
-} from 'src/services/mcp/utils.js'
-import { setupVscodeSdkMcp } from 'src/services/mcp/vscodeSdkMcp.js'
-import { getAllMcpConfigs } from 'src/services/mcp/config.js'
+} from '../services/mcp/utils.js'
+import { setupVscodeSdkMcp } from '../services/mcp/vscodeSdkMcp.js'
+import { getAllMcpConfigs } from '../services/mcp/config.js'
 import {
   isQualifiedForGrove,
   checkGroveForNonInteractive,
-} from 'src/services/api/grove.js'
+} from '../services/api/grove.js'
 import {
   toInternalMessages,
   toSDKRateLimitInfo,
-} from 'src/utils/messages/mappers.js'
-import { createModelSwitchBreadcrumbs } from 'src/utils/messages.js'
-import { collectContextData } from 'src/commands/context/context-noninteractive.js'
-import { LOCAL_COMMAND_STDOUT_TAG } from 'src/constants/xml.js'
+} from '../utils/messages/mappers.js'
+import { createModelSwitchBreadcrumbs } from '../utils/messages.js'
+import { collectContextData } from '../commands/context/context-noninteractive.js'
+import { LOCAL_COMMAND_STDOUT_TAG } from '../constants/xml.js'
 import {
   statusListeners,
   type ClaudeAILimits,
-} from 'src/services/claudeAiLimits.js'
+} from '../services/claudeAiLimits.js'
 import {
   getDefaultMainLoopModel,
   getMainLoopModel,
   modelDisplayString,
   parseUserSpecifiedModel,
-} from 'src/utils/model/model.js'
-import { getModelOptions } from 'src/utils/model/modelOptions.js'
+} from '../utils/model/model.js'
+import { getModelOptions } from '../utils/model/modelOptions.js'
 import {
   modelSupportsEffort,
   modelSupportsMaxEffort,
   EFFORT_LEVELS,
   resolveAppliedEffort,
-} from 'src/utils/effort.js'
-import { modelSupportsAdaptiveThinking } from 'src/utils/thinking.js'
-import { modelSupportsAutoMode } from 'src/utils/betas.js'
-import { ensureModelStringsInitialized } from 'src/utils/model/modelStrings.js'
+} from '../utils/effort.js'
+import { modelSupportsAdaptiveThinking } from '../utils/thinking.js'
+import { modelSupportsAutoMode } from '../utils/betas.js'
+import { ensureModelStringsInitialized } from '../utils/model/modelStrings.js'
 import {
   getSessionId,
   setMainLoopModelOverride,
@@ -293,33 +293,33 @@ import {
   getAllowedChannels,
   setAllowedChannels,
   type ChannelEntry,
-} from 'src/bootstrap/state.js'
-import { runWithWorkload, WORKLOAD_CRON } from 'src/utils/workloadContext.js'
+} from '../bootstrap/state.js'
+import { runWithWorkload, WORKLOAD_CRON } from '../utils/workloadContext.js'
 import type { UUID } from 'crypto'
 import { randomUUID } from 'crypto'
 import type { ContentBlockParam } from '@anthropic-ai/sdk/resources/messages.mjs'
-import type { AppState } from 'src/state/AppStateStore.js'
+import type { AppState } from '../state/AppStateStore.js'
 import {
   fileHistoryRewind,
   fileHistoryCanRestore,
   fileHistoryEnabled,
   fileHistoryGetDiffStats,
-} from 'src/utils/fileHistory.js'
+} from '../utils/fileHistory.js'
 import {
   restoreAgentFromSession,
   restoreSessionStateFromLog,
-} from 'src/utils/sessionRestore.js'
-import { SandboxManager } from 'src/utils/sandbox/sandbox-adapter.js'
+} from '../utils/sessionRestore.js'
+import { SandboxManager } from '../utils/sandbox/sandbox-adapter.js'
 import {
   headlessProfilerStartTurn,
   headlessProfilerCheckpoint,
   logHeadlessProfilerTurn,
-} from 'src/utils/headlessProfiler.js'
+} from '../utils/headlessProfiler.js'
 import {
   startQueryProfile,
   logQueryProfileReport,
-} from 'src/utils/queryProfiler.js'
-import { asSessionId } from 'src/types/ids.js'
+} from '../utils/queryProfiler.js'
+import { asSessionId } from '../types/ids.js'
 import { jsonStringify } from '../utils/slowOperations.js'
 import { skillChangeDetector } from '../utils/skills/skillChangeDetector.js'
 import { getCommands, clearCommandsCache } from '../commands.js'
@@ -355,23 +355,23 @@ import { isExtractModeActive } from '../memdir/paths.js'
 
 // Dead code elimination: conditional imports
 /* eslint-disable @typescript-eslint/no-require-imports */
-const coordinatorModeModule = feature('COORDINATOR_MODE')
+const coordinatorModeModule = true
   ? (require('../coordinator/coordinatorMode.js') as typeof import('../coordinator/coordinatorMode.js'))
   : null
 const proactiveModule =
-  feature('PROACTIVE') || feature('KAIROS')
+  false || false
     ? (require('../proactive/index.js') as typeof import('../proactive/index.js'))
     : null
-const cronSchedulerModule = feature('AGENT_TRIGGERS')
+const cronSchedulerModule = false
   ? (require('../utils/cronScheduler.js') as typeof import('../utils/cronScheduler.js'))
   : null
-const cronJitterConfigModule = feature('AGENT_TRIGGERS')
+const cronJitterConfigModule = false
   ? (require('../utils/cronJitterConfig.js') as typeof import('../utils/cronJitterConfig.js'))
   : null
-const cronGate = feature('AGENT_TRIGGERS')
+const cronGate = false
   ? (require('../tools/ScheduleCronTool/prompt.js') as typeof import('../tools/ScheduleCronTool/prompt.js'))
   : null
-const extractMemoriesModule = feature('EXTRACT_MEMORIES')
+const extractMemoriesModule = false
   ? (require('../services/extractMemories/extractMemories.js') as typeof import('../services/extractMemories/extractMemories.js'))
   : null
 /* eslint-enable @typescript-eslint/no-require-imports */
@@ -508,7 +508,7 @@ export async function runHeadless(
   // installPluginsAndApplyMcpInBackground before plugin install reads
   // enabledPlugins.
   if (
-    feature('DOWNLOAD_USER_SETTINGS') &&
+    false &&
     (isEnvTruthy(process.env.CLAUDE_CODE_REMOTE) || getIsRemoteMode())
   ) {
     void downloadUserSettings()
@@ -536,7 +536,7 @@ export async function runHeadless(
   // where CLAUDE_CODE_PROACTIVE is set but main.tsx's check didn't fire
   // (e.g. env was injected by the SDK transport after argv parsing).
   if (
-    (feature('PROACTIVE') || feature('KAIROS')) &&
+    (false || false) &&
     proactiveModule &&
     !proactiveModule.isProactiveActive() &&
     isEnvTruthy(process.env.CLAUDE_CODE_PROACTIVE)
@@ -806,7 +806,7 @@ export async function runHeadless(
 
   // Callback for when a permission prompt is shown
   const onPermissionPrompt = (details: RequiresActionDetails) => {
-    if (feature('COMMIT_ATTRIBUTION')) {
+    if (false) {
       setAppState(prev => ({
         ...prev,
         attribution: {
@@ -854,7 +854,7 @@ export async function runHeadless(
   // Streamlined mode transforms messages when CLAUDE_CODE_STREAMLINED_OUTPUT=true and using stream-json
   // Build flag gates this out of external builds; env var is the runtime opt-in for ant builds
   const transformToStreamlined =
-    feature('STREAMLINED_OUTPUT') &&
+    false &&
     isEnvTruthy(process.env.CLAUDE_CODE_STREAMLINED_OUTPUT) &&
     options.outputFormat === 'stream-json'
       ? createStreamlinedTransformer()
@@ -964,7 +964,7 @@ export async function runHeadless(
   // delays process exit so gracefulShutdownSync's 5s failsafe doesn't kill
   // the forked agent mid-flight. Gated by isExtractModeActive so the
   // tengu_slate_thimble flag controls non-interactive extraction end-to-end.
-  if (feature('EXTRACT_MEMORIES') && isExtractModeActive()) {
+  if (false && isExtractModeActive()) {
     await extractMemoriesModule!.drainPendingExtraction()
   }
 
@@ -1064,7 +1064,7 @@ function runHeadlessStreaming(
       newMode === 'acceptEdits' ||
       newMode === 'bypassPermissions' ||
       newMode === 'plan' ||
-      newMode === (feature('TRANSCRIPT_CLASSIFIER') && 'auto') ||
+      newMode === (true && 'auto') ||
       newMode === 'dontAsk'
     ) {
       output.enqueue({
@@ -1670,7 +1670,7 @@ function runHeadlessStreaming(
       // handler re-runs the full gate); just avoids dead buttons.
       let capabilities: { experimental?: Record<string, unknown> } | undefined
       if (
-        (feature('KAIROS') || feature('KAIROS_CHANNELS')) &&
+        (false || false) &&
         connection.type === 'connected' &&
         connection.capabilities.experimental
       ) {
@@ -1707,7 +1707,7 @@ function runHeadlessStreaming(
       // settings (fired in main.tsx preAction). downloadUserSettings() caches
       // its promise so this awaits the same in-flight request.
       await Promise.all([
-        feature('DOWNLOAD_USER_SETTINGS') &&
+        false &&
         (isEnvTruthy(process.env.CLAUDE_CODE_REMOTE) || getIsRemoteMode())
           ? withDiagnosticsTiming('headless_user_settings_download', () =>
               downloadUserSettings(),
@@ -1832,7 +1832,7 @@ function runHeadlessStreaming(
   // setTimeout(0) yields to the event loop so pending stdin messages
   // (interrupts, user messages) are processed before the tick fires.
   const scheduleProactiveTick =
-    feature('PROACTIVE') || feature('KAIROS')
+    false || false
       ? () => {
           setTimeout(() => {
             if (
@@ -2131,7 +2131,7 @@ function runHeadlessStreaming(
           }
 
           abortController = createAbortController()
-          const turnStartTime = feature('FILE_PERSISTENCE')
+          const turnStartTime = false
             ? Date.now()
             : undefined
 
@@ -2253,7 +2253,7 @@ function runHeadlessStreaming(
           forwardMessagesToBridge()
           bridgeHandle?.sendResult()
 
-          if (feature('FILE_PERSISTENCE') && turnStartTime !== undefined) {
+          if (false && turnStartTime !== undefined) {
             void executeFilePersistence(
               turnStartTime,
               abortController.signal,
@@ -2474,7 +2474,7 @@ function runHeadlessStreaming(
 
     // Proactive tick: if proactive is active and queue is empty, inject a tick
     if (
-      (feature('PROACTIVE') || feature('KAIROS')) &&
+      (false || false) &&
       proactiveModule?.isProactiveActive() &&
       !proactiveModule.isProactivePaused()
     ) {
@@ -2682,7 +2682,7 @@ function runHeadlessStreaming(
 
   // Set up UDS inbox callback so the query loop is kicked off
   // when a message arrives via the UDS socket in headless mode.
-  if (feature('UDS_INBOX')) {
+  if (false) {
     /* eslint-disable @typescript-eslint/no-require-imports */
     const { setOnEnqueue } = require('../utils/udsMessaging.js')
     /* eslint-enable @typescript-eslint/no-require-imports */
@@ -2702,7 +2702,7 @@ function runHeadlessStreaming(
   let cronScheduler: import('../utils/cronScheduler.js').CronScheduler | null =
     null
   if (
-    feature('AGENT_TRIGGERS') &&
+    false &&
     cronSchedulerModule &&
     cronGate?.isKairosCronEnabled()
   ) {
@@ -2830,7 +2830,7 @@ function runHeadlessStreaming(
       if (message.type === 'control_request') {
         if (message.request.subtype === 'interrupt') {
           // Track escapes for attribution (ant-only feature)
-          if (feature('COMMIT_ATTRIBUTION')) {
+          if (false) {
             setAppState(prev => ({
               ...prev,
               attribution: {
@@ -3065,7 +3065,7 @@ function runHeadlessStreaming(
         } else if (message.request.subtype === 'reload_plugins') {
           try {
             if (
-              feature('DOWNLOAD_USER_SETTINGS') &&
+              false &&
               (isEnvTruthy(process.env.CLAUDE_CODE_REMOTE) || getIsRemoteMode())
             ) {
               // Re-pull user settings so enabledPlugins pushed from the
@@ -3873,7 +3873,7 @@ function runHeadlessStreaming(
             }
           })()
         } else if (
-          (feature('PROACTIVE') || feature('KAIROS')) &&
+          (false || false) &&
           (message.request as { subtype: string }).subtype === 'set_proactive'
         ) {
           const req = message.request as unknown as {
@@ -4109,7 +4109,7 @@ function runHeadlessStreaming(
       })
       // Increment prompt count for attribution tracking and save snapshot
       // The snapshot persists promptCount so it survives compaction
-      if (feature('COMMIT_ATTRIBUTION')) {
+      if (false) {
         setAppState(prev => ({
           ...prev,
           attribution: incrementPromptCount(prev.attribution, snapshot => {
@@ -4601,7 +4601,7 @@ function handleSetPermissionMode(
 
   // Check if trying to switch to auto mode without the classifier gate
   if (
-    feature('TRANSCRIPT_CLASSIFIER') &&
+    true &&
     request.mode === 'auto' &&
     !isAutoModeGateEnabled()
   ) {
@@ -4671,7 +4671,7 @@ function handleChannelEnable(
       response: { subtype: 'error', request_id: requestId, error },
     })
 
-  if (!(feature('KAIROS') || feature('KAIROS_CHANNELS'))) {
+  if (!(false || false)) {
     return respondError('channels feature not available in this build')
   }
 
@@ -4786,7 +4786,7 @@ function handleChannelEnable(
 function reregisterChannelHandlerAfterReconnect(
   connection: MCPServerConnection,
 ): void {
-  if (!(feature('KAIROS') || feature('KAIROS_CHANNELS'))) return
+  if (!(false || false)) return
   if (connection.type !== 'connected') return
 
   const gate = gateChannelServer(
@@ -4915,7 +4915,7 @@ async function loadInitialMessages(
       )
       if (result) {
         // Match coordinator mode to the resumed session's mode
-        if (feature('COORDINATOR_MODE') && coordinatorModeModule) {
+        if (true && coordinatorModeModule) {
           const warning = coordinatorModeModule.matchSessionMode(result.mode)
           if (warning) {
             process.stderr.write(warning + '\n')
@@ -4964,7 +4964,7 @@ async function loadInitialMessages(
         )
 
         // Write mode entry for the resumed session
-        if (feature('COORDINATOR_MODE') && coordinatorModeModule) {
+        if (true && coordinatorModeModule) {
           saveMode(
             coordinatorModeModule.isCoordinatorMode()
               ? 'coordinator'
@@ -5120,7 +5120,7 @@ async function loadInitialMessages(
       }
 
       // Match coordinator mode to the resumed session's mode
-      if (feature('COORDINATOR_MODE') && coordinatorModeModule) {
+      if (true && coordinatorModeModule) {
         const warning = coordinatorModeModule.matchSessionMode(result.mode)
         if (warning) {
           process.stderr.write(warning + '\n')
@@ -5164,7 +5164,7 @@ async function loadInitialMessages(
       )
 
       // Write mode entry for the resumed session
-      if (feature('COORDINATOR_MODE') && coordinatorModeModule) {
+      if (true && coordinatorModeModule) {
         saveMode(
           coordinatorModeModule.isCoordinatorMode() ? 'coordinator' : 'normal',
         )

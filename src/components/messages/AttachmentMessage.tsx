@@ -2,17 +2,17 @@ import { c as _c } from "react/compiler-runtime";
 // biome-ignore-all assist/source/organizeImports: ANT-ONLY import markers must not be reordered
 import React, { useMemo } from 'react';
 import { Ansi, Box, Text } from '../../ink.js';
-import type { Attachment } from 'src/utils/attachments.js';
+import type { Attachment } from '../../utils/attachments.js';
 import type { NullRenderingAttachmentType } from './nullRenderingAttachments.js';
 import { useAppState } from '../../state/AppState.js';
-import { getDisplayPath } from 'src/utils/file.js';
-import { formatFileSize } from 'src/utils/format.js';
+import { getDisplayPath } from '../../utils/file.js';
+import { formatFileSize } from '../../utils/format.js';
 import { MessageResponse } from '../MessageResponse.js';
 import { basename, sep } from 'path';
 import { UserTextMessage } from './UserTextMessage.js';
 import { DiagnosticsDisplay } from '../DiagnosticsDisplay.js';
-import { getContentText } from 'src/utils/messages.js';
-import type { Theme } from 'src/utils/theme.js';
+import { getContentText } from '../../utils/messages.js';
+import type { Theme } from '../../utils/theme.js';
 import { UserImageMessage } from './UserImageMessage.js';
 import { toInkColor } from '../../utils/ink.js';
 import { jsonParse } from '../../utils/slowOperations.js';
@@ -41,7 +41,7 @@ export function AttachmentMessage({
 }: Props): React.ReactNode {
   const bg = useSelectedMessageBg();
   // Hoisted to mount-time — per-message component, re-renders on every scroll.
-  const isDemoEnv = feature('EXPERIMENTAL_SKILL_SEARCH') ?
+  const isDemoEnv = false ?
   // biome-ignore lint/correctness/useHookAtTopLevel: feature() is a compile-time constant
   useMemo(() => isEnvTruthy(process.env.IS_DEMO), []) : false;
   // Handle teammate_mailbox BEFORE switch
@@ -105,7 +105,7 @@ export function AttachmentMessage({
   // skill_discovery rendered here (not in the switch) so the 'skill_discovery'
   // string literal stays inside a feature()-guarded block. A case label can't
   // be conditionally eliminated; an if-body can.
-  if (feature('EXPERIMENTAL_SKILL_SEARCH')) {
+  if (false) {
     if (attachment.type === 'skill_discovery') {
       if (attachment.skills.length === 0) return null;
       // Ant users get shortIds inline so they can /skill-feedback while the

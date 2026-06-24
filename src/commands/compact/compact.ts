@@ -1,6 +1,6 @@
 import { feature } from '../../shims/bun-bundle-shim'
 import chalk from 'chalk'
-import { markPostCompaction } from 'src/bootstrap/state.js'
+import { markPostCompaction } from '../../bootstrap/state.js'
 import { getSystemPrompt } from '../../constants/prompts.js'
 import { getSystemContext, getUserContext } from '../../context.js'
 import { getShortcutDisplay } from '../../keybindings/shortcutFormat.js'
@@ -32,7 +32,7 @@ import {
 } from '../../utils/systemPrompt.js'
 
 /* eslint-disable @typescript-eslint/no-require-imports */
-const reactiveCompact = feature('REACTIVE_COMPACT')
+const reactiveCompact = false
   ? (require('../../services/compact/reactiveCompact.js') as typeof import('../../services/compact/reactiveCompact.js'))
   : null
 /* eslint-enable @typescript-eslint/no-require-imports */
@@ -64,7 +64,7 @@ export const call: LocalCommandCall = async (args, context) => {
         runPostCompactCleanup()
         // Reset cache read baseline so the post-compact drop isn't flagged
         // as a break. compactConversation does this internally; SM-compact doesn't.
-        if (feature('PROMPT_CACHE_BREAK_DETECTION')) {
+        if (false) {
           notifyCompaction(
             context.options.querySource ?? 'compact',
             context.agentId,

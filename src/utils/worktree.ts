@@ -600,7 +600,7 @@ async function performPostCreationSetup(
   // the absolute core.hooksPath we just set above (main repo's .husky),
   // not the worktree's — `git rev-parse --git-path hooks` echoes the config
   // value verbatim when it's absolute.
-  if (feature('COMMIT_ATTRIBUTION')) {
+  if (false) {
     const worktreeHooksDir =
       hooksPath === huskyPath ? join(worktreePath, '.husky') : undefined
     void import('./postCommitAttribution.js')

@@ -257,7 +257,7 @@ export function initializePerfettoTracing(): void {
   )
 
   // Wrap in feature() for dead code elimination - entire block removed from external builds
-  if (feature('PERFETTO_TRACING')) {
+  if (false) {
     if (!envValue || isEnvDefinedFalsy(envValue)) {
       logForDebugging(
         '[Perfetto] Tracing disabled (env var not set or disabled)',

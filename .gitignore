@@ -1,6 +1,5 @@
 node_modules/
 dist/
-build-src/
 *.tgz
 .DS_Store
 *.log
