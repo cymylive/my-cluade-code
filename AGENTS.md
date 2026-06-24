@@ -11,9 +11,9 @@
 ## 构建
 
 - **必须用 Bun 构建**：`bun run build`（不可用 node/tsc）
-- **构建流程**：`bun build src/cli.tsx` → 添加 shebang（~0.4s）
-- 产物：`dist/cli.js`（~29MB，自包含单文件）
-- 运行：`node dist/cli.js -p "hello"`
+- **构建流程**：`bun build src/entrypoints/cli.tsx --compile --outfile dist/claude`（~0.5s）
+- 产物：`dist/claude`（~116MB，自包含原生二进制，无需 Node.js）
+- 运行：`./dist/claude -p "hello"`
 - 类型检查：`tsc --noEmit`（`npm run typecheck`，仅检查不产出）
 
 ## 开发环境
@@ -24,10 +24,11 @@
 make all         # 一键：镜像构建 → 安装依赖 → 编译 → 冒烟测试
 make image       # 构建 Docker 镜像
 make install     # 安装依赖（bun install）
-make build       # 构建项目（~0.4s）
+make build       # 构建项目（~0.5s）
 make typecheck   # 类型检查
 make test        # 冒烟测试
 make run ARGS="-p '你好'"  # 交互运行
+make shell       # 进入容器交互 Shell
 make clean       # 清理 dist/ node_modules/
 ```
 
@@ -42,10 +43,26 @@ make clean       # 清理 dist/ node_modules/
 
 `.env` 已在 `.gitignore` 中，**严禁提交**（包含 API 密钥）。
 
+**DeepSeek 完整 .env 模板**（与官方推荐一致）：
+
+```ini
+ANTHROPIC_BASE_URL=https://api.deepseek.com/anthropic
+ANTHROPIC_AUTH_TOKEN=你的密钥
+ANTHROPIC_MODEL=deepseek-v4-pro[1m]
+ANTHROPIC_DEFAULT_OPUS_MODEL=deepseek-v4-pro[1m]
+ANTHROPIC_DEFAULT_SONNET_MODEL=deepseek-v4-pro[1m]
+ANTHROPIC_DEFAULT_HAIKU_MODEL=deepseek-v4-flash
+CLAUDE_CODE_SUBAGENT_MODEL=deepseek-v4-flash
+CLAUDE_CODE_EFFORT_LEVEL=max
+```
+
 ## 架构要点
 
 ### Feature Flag 系统
-核心架构模式。`feature('FLAG')` 已在 `master` 分支内联为布尔字面量。如需修改 flag 启用状态，从 `orig` 分支提取原始文件后重新内联。
+核心架构模式。`feature('FLAG')` 已在 `master` 分支内联为布尔字面量。如需修改 flag 启用状态：
+1. `git checkout orig -- <file>` 提取原始文件
+2. 编辑 `src/shims/bun-bundle-shim.ts` 修改 `ENABLED_FLAGS` 集合
+3. `bun scripts/inline-features.ts` 重新内联
 
 ### 入口点架构
 `src/entrypoints/cli.tsx` — 主入口，使用延迟 `await import()` 实现快速路径：
@@ -70,7 +87,15 @@ make clean       # 清理 dist/ node_modules/
 | `src/stubs/` | Anthropic 内部包 stub（13 个）|
 | `src/native-ts/` | 原生 N-API 模块的 TS 替代实现 |
 | `src/_vendored/` | 164 个 vendor 第三方 JS 文件 |
-| `scripts/build.ts` | 构建脚本（9 步流水线）|
+| `scripts/inline-features.ts` | Feature flag 内联工具 |
+| `docs/` | 架构文档和原理说明 |
+
+## 文档规范
+
+- **必须使用中文**编写所有文档和注释
+- **配置示例必须完整**，不能简化省略（如 `.env` 须包含全部 8 个变量）
+- **与官方文档保持一致**，不擅自修改推荐配置
+- 关键文档：`README.md`（用户手册）、`docs/architecture.md`（架构）、`docs/how-it-works.md`（原理）
 
 ## 修改代码注意
 
