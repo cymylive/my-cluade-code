@@ -59,10 +59,7 @@ CLAUDE_CODE_EFFORT_LEVEL=max
 ## 架构要点
 
 ### Feature Flag 系统
-核心架构模式。`feature('FLAG')` 已在 `master` 分支内联为布尔字面量。如需修改 flag 启用状态：
-1. `git checkout orig -- <file>` 提取原始文件
-2. 编辑 `src/shims/bun-bundle-shim.ts` 修改 `ENABLED_FLAGS` 集合
-3. `bun scripts/inline-features.ts` 重新内联
+核心架构模式。`feature('FLAG')` 已在 `master` 分支内联为布尔字面量。如需修改 flag 启用状态，直接编辑源码中的 `true`/`false` 即可（原始未内联代码在 `orig` 分支）。
 
 ### 入口点架构
 `src/entrypoints/cli.tsx` — 主入口，使用延迟 `await import()` 实现快速路径：
@@ -87,7 +84,6 @@ CLAUDE_CODE_EFFORT_LEVEL=max
 | `src/stubs/` | Anthropic 内部包 stub（13 个）|
 | `src/native-ts/` | 原生 N-API 模块的 TS 替代实现 |
 | `src/_vendored/` | 164 个 vendor 第三方 JS 文件 |
-| `scripts/inline-features.ts` | Feature flag 内联工具 |
 | `docs/` | 架构文档和原理说明 |
 
 ## 文档规范
