@@ -71,14 +71,14 @@ typecheck:
 
 test: build
 	@echo "Running containerized CLI smoke test..."
-	$(DOCKER_RUN) node dist/cli.js --version
-	$(DOCKER_RUN) node dist/cli.js --help > /dev/null && echo "Smoke test passed!"
+	$(DOCKER_RUN) claude --version
+	$(DOCKER_RUN) claude --help > /dev/null && echo "Smoke test passed!"
 
 run:
 ifeq ($(ARGS),)
-	$(DOCKER_RUN_TTY) node dist/cli.js
+	$(DOCKER_RUN_TTY) claude
 else
-	$(DOCKER_RUN) node dist/cli.js $(ARGS)
+	$(DOCKER_RUN) claude $(ARGS)
 endif
 
 shell:
