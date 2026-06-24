@@ -1,0 +1,87 @@
+# AGENTS.md — Claude Code v2.1.88
+
+## 项目性质
+
+从 `@anthropic-ai/claude-code@2.1.88` 的 Source Map 还原的 2100+ TypeScript 文件，非原始源码仓库。可独立构建运行，但内部 Anthropic 包仅有 stub。
+
+## 构建
+
+- **必须用 Bun 构建**：`bun scripts/build.ts`（不可用 node/tsc）
+- 产物：`dist/cli.js`（~29MB，自包含单文件）
+- 运行：`node dist/cli.js -p "hello"`
+- 类型检查：`tsc --noEmit`（`npm run typecheck`，仅检查不产出）
+- `bunfig.toml` 预加载 `./src/shims/bun-bundle.ts`，提供运行时 feature flag 支持
+
+## 开发环境
+
+推荐使用 Docker 容器化开发，避免环境差异：
+
+```bash
+make image      # 构建 Docker 镜像
+make install    # 安装依赖（bun install）
+make build      # 构建项目（bun run build）
+make typecheck  # 类型检查
+make test       # 冒烟测试（自动编译 + 验证版本号/帮助信息）
+make run ARGS="-p '你好'"  # 交互运行
+make clean      # 清理 dist/ build-src/ node_modules/
+```
+
+容器使用 `--network=host` 和宿主机 UID/GID 映射，`.env` 文件自动注入。
+
+## .env 格式注意事项
+
+**值不加引号**。Docker `--env-file` 会将引号当作字面量，导致 API 请求报 `TypeError: Invalid URL`。
+
+正确：`ANTHROPIC_BASE_URL=https://api.deepseek.com/anthropic`
+错误：`ANTHROPIC_BASE_URL="https://api.deepseek.com/anthropic"`
+
+`.env` 已在 `.gitignore` 中，**严禁提交**（包含 API 密钥）。
+
+## 架构要点
+
+### Feature Flag 系统
+核心架构模式。`feature('FLAG')` 在构建时被替换为布尔字面量，Bun 打包器随后摇树删除死代码。不要假设本地运行时 FLAG 行为与构建后一致。
+
+### 入口点架构
+`src/entrypoints/cli.tsx` — 主入口，使用延迟 `await import()` 实现快速路径：
+- `--version` / `--dump-system-prompt` 等常用命令快速返回
+- 完整应用通过 `main.tsx` 延迟加载
+
+### 技术栈
+- React 19 + **自定义 Ink 实现**（终端 UI，非标准 Ink）
+- Commander.js（CLI 框架）
+- MCP 协议（客户端 + 服务端）
+- GrowthBook（feature flag）+ OpenTelemetry（遥测）
+
+### 关键目录
+| 目录 | 作用 |
+|------|------|
+| `src/entrypoints/` | CLI/SDK/MCP 入口 |
+| `src/tools/` | 59 个内置工具模块 |
+| `src/services/` | 核心服务（API、MCP、OAuth、插件等）|
+| `src/components/` | 144 React 终端 UI 组件 |
+| `src/ink/` | 自定义 Ink 渲染器（51 文件）|
+| `src/shims/` | Bun/React API 兼容层 |
+| `src/stubs/` | Anthropic 内部包 stub（13 个）|
+| `src/native-ts/` | 原生 N-API 模块的 TS 替代实现 |
+| `src/_vendored/` | 164 个 vendor 第三方 JS 文件 |
+| `scripts/build.ts` | 构建脚本（9 步流水线）|
+
+## 修改代码注意
+
+- **TypeScript `strict: false`** — 不要尝试修复所有类型错误，很多是还原源码时的妥协
+- **路径别名**：`src/...` 绝对导入在构建时转为相对路径；开发时可使用（tsconfig paths 已配置）
+- 缺失的 `@ant/*` / `@anthropic-ai/sandbox-runtime` 等包被 stub 替代，**不要尝试安装**
+- `*-napi` 原生模块有 `src/stubs/` 或 `src/native-ts/` 中的 TS 替代实现
+- `bun:bundle` 导入在构建时被移除，由 `src/shims/bun-bundle.ts` 在本地提供
+
+## 测试
+
+- `make test` — 唯一有意义的自动化测试（冒烟测试：构建 + 版本/帮助验证）
+- 无单元测试框架配置，不需要尝试 `npm test` 或 `jest`
+- 交互模式需 TTY 终端，CI 环境只能跑非交互式命令
+
+## Git
+
+- 远程仓库：`https://gitee.com/lynyujiang/my-cluade-code.git`
+- 分支：`master`
