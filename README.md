@@ -10,7 +10,12 @@ Claude Code 是 Anthropic 推出的 AI 编程助手命令行工具。本项目�
 - **源文件数量**: 2,100+ 个 `.ts/.tsx` 文件
 - **构建工具**: Bun (bundler)
 - **运行时**: Node.js >= 18
-- **UI 框架**: React 19 + Ink (终端 UI)
+- **UI 框架**: React 19 + 自定义 Ink 终端渲染器
+
+## 分支说明
+
+- `orig` — 原始还原源码（仅作参考，不再改动）
+- `master` — 开发分支，`src/` 可直接编译，无需中间转换
 
 ## 环境要求
 
@@ -29,131 +34,35 @@ git clone https://gitee.com/lynyujiang/my-cluade-code.git
 cd claude-code
 ```
 
-公开仓库: https://gitee.com/lynyujiang/my-cluade-code
+### 2. 配置 `.env`
 
-### 2. 安装依赖
+```ini
+ANTHROPIC_BASE_URL=https://api.deepseek.com/anthropic
+ANTHROPIC_AUTH_TOKEN=your-api-key-here
+ANTHROPIC_MODEL=deepseek-v4-pro[1m]
+CLAUDE_CODE_EFFORT_LEVEL=max
+```
+
+> [!WARNING]
+> 值不加引号。Docker `--env-file` 会把引号当作字面量，导致 `TypeError: Invalid URL`。
+
+### 3. 一键启动
 
 ```bash
-bun install
+make all      # 构建镜像 → 安装依赖 → 编译 → 冒烟测试
+make run ARGS="-p '你好'"
 ```
 
-### 3. 构建
-
-```bash
-bun run build
-```
-
-构建产物: `dist/cli.js` (~29MB，自包含，无外部依赖)
-
-### 4. 配置 API Key
-
-```bash
-# 方式一: 环境变量
-export ANTHROPIC_API_KEY="sk-ant-your-key-here"
-
-# 方式二: 使用配置文件 (~/.claude/settings.json)
-mkdir -p ~/.claude
-cat > ~/.claude/settings.json << 'EOF'
-{
-  "env": {
-    "ANTHROPIC_API_KEY": "sk-ant-your-key-here"
-  }
-}
-EOF
-```
-
-也支持自定义 API 端点（代理/兼容 API）：
-
-```json
-{
-  "env": {
-    "ANTHROPIC_API_KEY": "your-key",
-    "ANTHROPIC_BASE_URL": "https://your-proxy.example.com/api/anthropic"
-  }
-}
-```
-
-### 5. 运行
-
-```bash
-# 直接运行
-node dist/cli.js -p "hello"
-
-# 查看版本
-node dist/cli.js --version
-# 输出: 2.1.88 (Claude Code)
-```
-
-## 全局安装
-
-安装后可直接使用 `claude` 命令：
-
-```bash
-# 在项目目录内执行
-npm link
-
-# 现在可以在任意位置使用
-claude -p "你好"
-claude --version
-claude --help
-
-# 取消全局安装
-npm unlink -g @anthropic-ai/claude-code
-```
+`make run` 内部使用 `node dist/cli.js`，无需全局安装。
 
 ## 使用方式
 
 ```bash
-# 非交互模式 (单次问答)
-claude -p "你的问题"
-echo "你的问题" | claude -p
+# 非交互模式（单次问答）
+make run ARGS="-p '你的问题'"
 
-# 交互模式 (进入 REPL)
-claude
-
-# 指定模型
-claude -p "hello" --model sonnet
-
-# 继续上次对话
-claude -c
-
-# 查看帮助
-claude --help
-```
-
-## 🐳 容器化运行与开发 (Docker & Makefile)
-
-为了方便在不同电脑上进行开发、测试与验证，本项目集成了基于 Docker 和 Makefile 的容器化环境管理工具。
-
-该方案采用**共享宿主机源码目录**的挂载方式，不修改项目源码，并能自动适配宿主机的用户权限以防文件所有权冲突，默认使用主机网络模式（`--network=host`）避免网络 DNS 解析报错。
-
-### 1. 容器管理
-
-| 命令 | 说明 |
-|------|------|
-| `make image` | 构建 Docker 开发与测试镜像 |
-| `make clean` | 清理构建产物和本地依赖（`dist/`、`build-src/`、`node_modules/`） |
-
-### 2. Bun 操作（在容器内执行）
-
-| 命令 | 说明 |
-|------|------|
-| `make install` | 执行 `bun install` 安装依赖，结果直接写入宿主机 `node_modules/` |
-| `make build` | 执行 `bun run build` 打包项目，输出产物至 `dist/cli.js`（约 29MB） |
-| `make typecheck` | 执行 TypeScript 静态类型检查 |
-
-### 3. 运行与测试
-
-| 命令 | 说明 |
-|------|------|
-| `make test` | 自动编译并在容器内运行冒烟测试（验证版本号与帮助信息） |
-| `make run` | 交互式运行打包好的 CLI，支持通过 `ARGS` 传参 |
-
-示例：
-
-```bash
-# 启动 CLI 对话
-make run ARGS="-p '你好'"
+# 交互模式（进入 REPL，需 TTY 终端）
+make run
 
 # 查看版本
 make run ARGS="--version"
@@ -162,19 +71,31 @@ make run ARGS="--version"
 make run ARGS="--help"
 ```
 
+## 🐳 容器化开发（Docker + Makefile）
+
+一键命令：
+
+| 命令 | 说明 |
+|------|------|
+| `make all` | 一键执行：构建镜像 → 安装依赖 → 编译 → 冒烟测试 |
+| `make image` | 构建 Docker 开发镜像 |
+| `make install` | 容器内执行 `bun install`，写入宿主机 `node_modules/` |
+| `make build` | 执行 `bun run build`，输出 `dist/cli.js`（~29MB）|
+| `make typecheck` | TypeScript 静态类型检查 |
+| `make test` | 自动编译并运行冒烟测试 |
+| `make run` | 交互式运行 CLI，支持 `ARGS` 传参 |
+| `make clean` | 清理 `dist/` 和 `node_modules/` |
+
 ---
 
-## 🤖 切换至 DeepSeek 等自定义 API
+## 🤖 切换 API Provider
 
-你可以通过在项目根目录下创建 `.env` 文件来方便地切换到 DeepSeek 或其他兼容 Anthropic 接口的 API 端点。
-
-### 1. 配置 `.env` 文件
-
-在根目录下创建 `.env` 文件（已自动加入 `.gitignore`）：
+在根目录创建 `.env` 文件（已加入 `.gitignore`）即可切换 API 端点：
 
 ```ini
+# DeepSeek
 ANTHROPIC_BASE_URL=https://api.deepseek.com/anthropic
-ANTHROPIC_AUTH_TOKEN=your-deepseek-key-here
+ANTHROPIC_AUTH_TOKEN=your-key-here
 ANTHROPIC_MODEL=deepseek-v4-pro[1m]
 ANTHROPIC_DEFAULT_OPUS_MODEL=deepseek-v4-pro[1m]
 ANTHROPIC_DEFAULT_SONNET_MODEL=deepseek-v4-pro[1m]
@@ -183,13 +104,11 @@ CLAUDE_CODE_SUBAGENT_MODEL=deepseek-v4-flash
 CLAUDE_CODE_EFFORT_LEVEL=max
 ```
 
-> [!WARNING]
-> **在 `.env` 中声明的变量值切勿包裹双引号或单引号**。因为 Docker 的 `--env-file` 解析器会将引号视为值的一部分注入容器，会导致接口请求报 `TypeError: Invalid URL` 错误。
+也支持 Anthropic 官方、AWS Bedrock、Google Vertex AI：
 
-### 2. 启动运行
-当 `.env` 文件存在时，`make run` 等 Makefile 指令会自动将这些变量注入到 Docker 容器内：
 ```bash
-make run
+export CLAUDE_CODE_USE_BEDROCK=1   # AWS Bedrock
+export CLAUDE_CODE_USE_VERTEX=1    # Google Vertex
 ```
 
 ---
@@ -199,43 +118,31 @@ make run
 ```
 claude-code/
 ├── src/
-│   ├── entrypoints/cli.tsx    # CLI 主入口
-│   ├── tools/                 # 内置工具集 (50+)
-│   ├── services/              # 核心服务 (API, Auth, MCP...)
-│   ├── components/            # React 终端 UI
-│   ├── ink/                   # Ink 框架 (React 终端渲染)
-│   ├── shims/                 # Bun/React API 兼容层
-│   ├── stubs/                 # Anthropic 内部包 stub
-│   └── ...
-├── scripts/build.ts           # 构建脚本
-├── package.json
-├── tsconfig.json
-└── dist/                      # 构建输出 (gitignored)
-    └── cli.js
+│   ├── entrypoints/         # CLI/SDK/MCP 入口
+│   ├── tools/               # 55+ 内置工具（Bash/File/Agent/MCP...）
+│   ├── services/            # 核心服务（API/Auth/MCP/LSP...）
+│   ├── components/          # 144 个 React 终端 UI 组件
+│   ├── ink/                 # 自定义 Ink 渲染器（51 个文件）
+│   ├── shims/               # Bun/React API 兼容层
+│   ├── stubs/               # Anthropic 内部包 stub（13 个）
+│   └── native-ts/           # 原生 N-API 模块的 TS 替代
+├── scripts/                 # 辅助脚本
+├── docs/                    # 架构文档
+├── package.json             # 构建：bun build src/cli.tsx → dist/cli.js
+├── Dockerfile               # 开发容器
+├── Makefile                 # 容器化构建管理
+└── dist/                    # 构建输出（gitignored）
 ```
 
-## 构建系统说明
+## 构建系统
 
-构建过程 (`bun run build`) 执行以下步骤：
-
-1. 复制 `src/` → `build-src/` 作为工作副本
-2. 将 `feature('FLAG')` 调用替换为 `true`/`false` 字面量
-3. 移除 `bun:bundle` 导入
-4. 为缺失的内部 Anthropic 模块创建 stub 文件
-5. 将 `src/...` 绝对导入改为相对路径
-6. 使用 `bun build --target node` 打包为单文件
-7. 修补 `useEffectEvent` polyfill（Ink reconciler 兼容）
-8. 添加 `#!/usr/bin/env node` shebang
-
-## 多 Provider 支持
+`src/` 已是可直接编译的源码（feature 已内联、import 已修正、stub 已生成），构建仅需一行：
 
 ```bash
-# AWS Bedrock
-export CLAUDE_CODE_USE_BEDROCK=1
-
-# Google Vertex AI
-export CLAUDE_CODE_USE_VERTEX=1
+bun build ./src/entrypoints/cli.tsx --outdir ./dist --target node
 ```
+
+产物：`dist/cli.js`（~29MB，自包含，无外部依赖）。
 
 ## 环境变量
 
@@ -258,10 +165,10 @@ export CLAUDE_CODE_USE_VERTEX=1
 
 ## 已知限制
 
-- Anthropic 内部包 (`@ant/*`, `@anthropic-ai/sandbox-runtime` 等) 仅有 stub
-- 原生 N-API 模块以 TypeScript 纯实现替代
-- 部分被 Feature Flag 保护的功能未激活
-- 交互模式 (无 `-p`) 需要 TTY 终端环境
+- Anthropic 内部包（`@ant/*`、`@anthropic-ai/sandbox-runtime` 等）仅有 stub，不影响核心功能
+- 原生 N-API 模块以 TypeScript 纯实现替代（color-diff、yoga-layout 已完整实现）
+- 交互模式（无 `-p`）需要 TTY 终端环境
+- TypeScript `strict: false`，类型检查有大量 warning
 
 ## License
 
