@@ -78,7 +78,7 @@ run:
 ifeq ($(ARGS),)
 	$(DOCKER_RUN_TTY) claude
 else
-	$(DOCKER_RUN) claude $(ARGS)
+	$(DOCKER_RUN) claude $(ARGS) < /dev/null
 endif
 
 shell:
