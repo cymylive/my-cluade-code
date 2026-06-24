@@ -127,23 +127,39 @@ claude --help
 
 该方案采用**共享宿主机源码目录**的挂载方式，不修改项目源码，并能自动适配宿主机的用户权限以防文件所有权冲突，默认使用主机网络模式（`--network=host`）避免网络 DNS 解析报错。
 
-### 1. 常用命令
+### 1. 容器管理
 
 | 命令 | 说明 |
 |------|------|
 | `make image` | 构建 Docker 开发与测试镜像 |
-| `make install` | 在容器中执行 `bun install` 安装依赖，写入宿主机 `node_modules` |
-| `make build` | 在容器中运行 `bun run build` 打包项目，输出至 `dist/cli.js` |
-| `make typecheck` | 在容器中执行 TypeScript 静态类型检查 |
-| `make test` | 自动完成编译并在容器内部运行冒烟测试 |
-| `make run` | 交互式运行打包好的 CLI（支持通过 `ARGS` 传参） |
-| `make clean` | 清理构建产物和本地依赖（`dist/`, `build-src/`, `node_modules/`） |
+| `make clean` | 清理构建产物和本地依赖（`dist/`、`build-src/`、`node_modules/`） |
 
-### 2. 交互式运行
+### 2. Bun 操作（在容器内执行）
 
-你可以直接通过容器启动 CLI 客户端：
+| 命令 | 说明 |
+|------|------|
+| `make install` | 执行 `bun install` 安装依赖，结果直接写入宿主机 `node_modules/` |
+| `make build` | 执行 `bun run build` 打包项目，输出产物至 `dist/cli.js`（约 29MB） |
+| `make typecheck` | 执行 TypeScript 静态类型检查 |
+
+### 3. 运行与测试
+
+| 命令 | 说明 |
+|------|------|
+| `make test` | 自动编译并在容器内运行冒烟测试（验证版本号与帮助信息） |
+| `make run` | 交互式运行打包好的 CLI，支持通过 `ARGS` 传参 |
+
+示例：
+
 ```bash
+# 启动 CLI 对话
 make run ARGS="-p '你好'"
+
+# 查看版本
+make run ARGS="--version"
+
+# 查看帮助
+make run ARGS="--help"
 ```
 
 ---
