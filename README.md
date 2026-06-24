@@ -121,6 +121,63 @@ claude -c
 claude --help
 ```
 
+## 🐳 容器化运行与开发 (Docker & Makefile)
+
+为了方便在不同电脑上进行开发、测试与验证，本项目集成了基于 Docker 和 Makefile 的容器化环境管理工具。
+
+该方案采用**共享宿主机源码目录**的挂载方式，不修改项目源码，并能自动适配宿主机的用户权限以防文件所有权冲突，默认使用主机网络模式（`--network=host`）避免网络 DNS 解析报错。
+
+### 1. 常用命令
+
+| 命令 | 说明 |
+|------|------|
+| `make image` | 构建 Docker 开发与测试镜像 |
+| `make install` | 在容器中执行 `bun install` 安装依赖，写入宿主机 `node_modules` |
+| `make build` | 在容器中运行 `bun run build` 打包项目，输出至 `dist/cli.js` |
+| `make typecheck` | 在容器中执行 TypeScript 静态类型检查 |
+| `make test` | 自动完成编译并在容器内部运行冒烟测试 |
+| `make run` | 交互式运行打包好的 CLI（支持通过 `ARGS` 传参） |
+| `make clean` | 清理构建产物和本地依赖（`dist/`, `build-src/`, `node_modules/`） |
+
+### 2. 交互式运行
+
+你可以直接通过容器启动 CLI 客户端：
+```bash
+make run ARGS="-p '你好'"
+```
+
+---
+
+## 🤖 切换至 DeepSeek 等自定义 API
+
+你可以通过在项目根目录下创建 `.env` 文件来方便地切换到 DeepSeek 或其他兼容 Anthropic 接口的 API 端点。
+
+### 1. 配置 `.env` 文件
+
+在根目录下创建 `.env` 文件（已自动加入 `.gitignore`）：
+
+```ini
+ANTHROPIC_BASE_URL=https://api.deepseek.com/anthropic
+ANTHROPIC_AUTH_TOKEN=your-deepseek-key-here
+ANTHROPIC_MODEL=deepseek-v4-pro[1m]
+ANTHROPIC_DEFAULT_OPUS_MODEL=deepseek-v4-pro[1m]
+ANTHROPIC_DEFAULT_SONNET_MODEL=deepseek-v4-pro[1m]
+ANTHROPIC_DEFAULT_HAIKU_MODEL=deepseek-v4-flash
+CLAUDE_CODE_SUBAGENT_MODEL=deepseek-v4-flash
+CLAUDE_CODE_EFFORT_LEVEL=max
+```
+
+> [!WARNING]
+> **在 `.env` 中声明的变量值切勿包裹双引号或单引号**。因为 Docker 的 `--env-file` 解析器会将引号视为值的一部分注入容器，会导致接口请求报 `TypeError: Invalid URL` 错误。
+
+### 2. 启动运行
+当 `.env` 文件存在时，`make run` 等 Makefile 指令会自动将这些变量注入到 Docker 容器内：
+```bash
+make run
+```
+
+---
+
 ## 项目结构
 
 ```

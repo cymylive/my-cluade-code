@@ -1,0 +1,7 @@
+[2026-06-24] 容器化管理与 DeepSeek 集成
+
+新增：
+- Dockerfile：配置 Node.js 20-slim 和全局 Bun 环境，用于容器化的开发与测试。
+- Makefile：自动化项目构建与测试指令（image, install, build, typecheck, test, run, clean），并映射宿主机 UID/GID 以避免权限冲突。
+- .env：集成本地环境变量配置，用于配置 API 地址、自定义模型（DeepSeek）和密钥。
+- .gitignore：追加 .env 规则，防止敏感密钥意外泄露。
