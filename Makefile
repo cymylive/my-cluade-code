@@ -1,4 +1,4 @@
-.PHONY: help all image install build typecheck test run clean
+.PHONY: help all image install build typecheck test run shell clean
 
 # Image name
 IMAGE_NAME ?= claude-code-dev
@@ -46,7 +46,8 @@ help:
 	@echo "  make run         交互式运行 CLI"
 	@echo "                   用法: make run ARGS=\"-p '你好'\""
 	@echo "                   用法: make run ARGS=\"--version\""
-	@echo "                   用法: make run ARGS=\"--help\""
+	@echo "  make shell       进入容器交互式 Shell"
+	@echo "                   可在容器内直接调试和测试"
 	@echo ""
 	@echo "▶ 清理维护"
 	@echo "  make clean       清理构建产物和本地依赖"
@@ -79,6 +80,9 @@ ifeq ($(ARGS),)
 else
 	$(DOCKER_RUN) node dist/cli.js $(ARGS)
 endif
+
+shell:
+	$(DOCKER_RUN_TTY) bash
 
 clean:
 	rm -rf dist node_modules
