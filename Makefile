@@ -18,8 +18,11 @@ else
     USER_FLAGS = -u $(shell id -u):$(shell id -g) -e HOME=/tmp
 endif
 
-# Common docker run command with volume mounting
-DOCKER_RUN = docker run --rm -it --network=host $(USER_FLAGS) $(ENV_FLAGS) -v $$(pwd):/app -w /app $(IMAGE_NAME)
+# Docker 运行命令：非交互模式（构建/安装/类型检查用）
+DOCKER_RUN = docker run --rm -i --network=host $(USER_FLAGS) $(ENV_FLAGS) -v $$(pwd):/app -w /app $(IMAGE_NAME)
+
+# Docker 运行命令：交互模式（CLI 运行/测试用，需 TTY）
+DOCKER_RUN_TTY = docker run --rm -it --network=host $(USER_FLAGS) $(ENV_FLAGS) -v $$(pwd):/app -w /app $(IMAGE_NAME)
 
 help:
 	@echo "=========================================="
@@ -66,7 +69,11 @@ test: build
 	$(DOCKER_RUN) node dist/cli.js --help > /dev/null && echo "Smoke test passed!"
 
 run:
+ifeq ($(ARGS),)
+	$(DOCKER_RUN_TTY) node dist/cli.js
+else
 	$(DOCKER_RUN) node dist/cli.js $(ARGS)
+endif
 
 clean:
 	rm -rf dist build-src node_modules
