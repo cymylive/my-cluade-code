@@ -50,7 +50,7 @@ help:
 	@echo ""
 	@echo "▶ 清理维护"
 	@echo "  make clean       清理构建产物和本地依赖"
-	@echo "                   (dist/、build-src/、node_modules/)"
+	@echo "                   (dist/、node_modules/)"
 
 image:
 	docker build --network=host -t $(IMAGE_NAME) .
@@ -81,4 +81,4 @@ else
 endif
 
 clean:
-	rm -rf dist build-src node_modules
+	rm -rf dist node_modules

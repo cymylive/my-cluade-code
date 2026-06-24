@@ -10,8 +10,8 @@
 
 ## 构建
 
-- **必须用 Bun 构建**：`bun scripts/build.ts`（不可用 node/tsc）
-- **构建流程**：`bun build src/cli.tsx` → 修补 useEffectEvent → 添加 shebang（~0.4s）
+- **必须用 Bun 构建**：`bun run build`（不可用 node/tsc）
+- **构建流程**：`bun build src/cli.tsx` → 添加 shebang（~0.4s）
 - 产物：`dist/cli.js`（~29MB，自包含单文件）
 - 运行：`node dist/cli.js -p "hello"`
 - 类型检查：`tsc --noEmit`（`npm run typecheck`，仅检查不产出）
