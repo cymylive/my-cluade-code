@@ -15,10 +15,10 @@ RUN apt-get update && apt-get install -y \
 RUN npm install -g bun
 
 # Register 'claude' as a global command (symlink to binary)
-RUN printf '#!/bin/bash\n/app/dist/claude "$@"' > /usr/local/bin/claude && chmod +x /usr/local/bin/claude
+RUN printf '#!/bin/bash\n/app/claude/dist/claude "$@"' > /usr/local/bin/claude && chmod +x /usr/local/bin/claude
 
-# Set working directory to /app
-WORKDIR /app
+# Set working directory
+WORKDIR /app/claude
 
 # Default command
 CMD ["claude", "--version"]

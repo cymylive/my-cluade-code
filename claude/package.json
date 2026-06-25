@@ -3,14 +3,14 @@
   "version": "2.1.88",
   "type": "module",
   "bin": {
-    "claude": "dist/cli.js"
+    "claude": "dist/claude"
   },
   "engines": {
     "node": ">=18.0.0"
   },
   "scripts": {
     "build": "bun build ./src/entrypoints/cli.tsx --compile --outfile dist/claude",
-    "start": "node dist/cli.js",
+    "start": "dist/claude",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

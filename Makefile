@@ -19,10 +19,10 @@ else
 endif
 
 # Docker 运行命令：非交互模式（构建/安装/类型检查用）
-DOCKER_RUN = docker run --rm -i --network=host $(USER_FLAGS) $(ENV_FLAGS) -v $$(pwd):/app -w /app $(IMAGE_NAME)
+DOCKER_RUN = docker run --rm -i --network=host $(USER_FLAGS) $(ENV_FLAGS) -v $$(pwd):/app -w /app/claude $(IMAGE_NAME)
 
 # Docker 运行命令：交互模式（CLI 运行/测试用，需 TTY）
-DOCKER_RUN_TTY = docker run --rm -it --network=host $(USER_FLAGS) $(ENV_FLAGS) -v $$(pwd):/app -w /app $(IMAGE_NAME)
+DOCKER_RUN_TTY = docker run --rm -it --network=host $(USER_FLAGS) $(ENV_FLAGS) -v $$(pwd):/app -w /app/claude $(IMAGE_NAME)
 
 help:
 	@echo "=========================================="
@@ -37,7 +37,7 @@ help:
 	@echo ""
 	@echo "▶ 构建与检查"
 	@echo "  make build       执行 bun run build 打包项目"
-	@echo "                   产物输出至 dist/cli.js"
+	@echo "                   产物输出至 claude/dist/claude"
 	@echo "  make typecheck   执行 TypeScript 静态类型检查"
 	@echo ""
 	@echo "▶ 运行与验证"
@@ -51,7 +51,7 @@ help:
 	@echo ""
 	@echo "▶ 清理维护"
 	@echo "  make clean       清理构建产物和本地依赖"
-	@echo "                   (dist/、node_modules/)"
+	@echo "                   (claude/dist/、claude/node_modules/)"
 
 image:
 	docker build --network=host -t $(IMAGE_NAME) .
@@ -85,4 +85,4 @@ shell:
 	$(DOCKER_RUN_TTY) bash
 
 clean:
-	rm -rf dist node_modules
+	rm -rf claude/dist claude/node_modules
