@@ -17,6 +17,7 @@ const API_KEY = process.env.ANTHROPIC_AUTH_TOKEN || process.env.ANTHROPIC_API_KE
 let MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-4-20250514";
 const VERSION = "0.3.0";
 const SESSION_DIR = join(process.cwd(), ".mcc-sessions");
+const SKILLS_DIR = join(process.cwd(), ".mcc-skills");
 
 const anthropic = () => new Anthropic({ baseURL: BASE_URL, apiKey: API_KEY });
 
@@ -236,7 +237,7 @@ async function executeTool(name: string, input: any): Promise<string> {
 
 // ── 系统提示词 ──
 function systemPrompt() {
-  return `你是 mcc（Mini Claude Code v${VERSION}），运行在终端中的 AI 编程助手。
+  let prompt = `你是 mcc（Mini Claude Code v${VERSION}），运行在终端中的 AI 编程助手。
 
 ${getSystemInfo()}
 
@@ -247,6 +248,18 @@ ${getSystemInfo()}
 - 先 Read 文件再 Edit，old_string 必须与原文完全一致（含缩进）
 - 复杂任务用 TodoWrite 拆分步骤
 - 用中文简洁回答`;
+
+  // 注入激活的技能
+  for (const name of activeSkills) {
+    const skillPath = join(SKILLS_DIR, `${name}.md`);
+    try {
+      const skillContent = readFileSync(skillPath, "utf-8").trim();
+      if (skillContent) {
+        prompt += `\n\n<skill name="${name}">\n${skillContent}\n</skill>`;
+      }
+    } catch { /* 技能文件不存在，静默跳过 */ }
+  }
+  return prompt;
 }
 
 // ── 流式对话 ──
@@ -336,6 +349,7 @@ function listSessions(): string[] {
 // ── 会话状态 ──
 let sessionHistory: any[] = [];
 let sessionName = "";
+let activeSkills: string[] = [];
 
 // ── REPL ──
 function repl() {
@@ -361,6 +375,8 @@ function repl() {
         case "clear": sessionHistory = []; sessionName = ""; console.log("会话已清空"); break;
         case "help":
           console.log("/model <name>  切换模型");
+          console.log("/skill <name>  激活技能");
+          console.log("/skills        列出技能");
           console.log("/save <name>   保存会话");
           console.log("/load <name>   加载会话");
           console.log("/list          列出会话");
@@ -368,6 +384,21 @@ function repl() {
           console.log("/clear         清空会话");
           console.log("/exit /q       退出");
           break;
+        case "skill": {
+          if (!arg) { console.log("用法: /skill <名称>，如 /skill linux"); break; }
+          const sp = join(SKILLS_DIR, `${arg}.md`);
+          if (!existsSync(sp)) { console.log(`技能不存在: ${arg}（${SKILLS_DIR}/ 下无 ${arg}.md）`); break; }
+          if (activeSkills.includes(arg)) { activeSkills = activeSkills.filter(s => s !== arg); console.log(`已停用: ${arg}`); }
+          else { activeSkills.push(arg); console.log(`已激活: ${arg}（${readFileSync(sp, "utf-8").split("\n").length} 行）`); }
+          break;
+        }
+        case "skills": case "skillls": {
+          if (!existsSync(SKILLS_DIR)) { console.log("技能目录不存在: .mcc-skills/"); break; }
+          const sf = execSync(`ls '${SKILLS_DIR}'/*.md 2>/dev/null || echo ""`, { encoding: "utf-8" }).trim();
+          if (!sf) { console.log("暂无可用技能，在 .mcc-skills/ 下添加 .md 文件即可"); break; }
+          sf.split("\n").forEach(f => { const n = f.split("/").pop()?.replace(".md", ""); const a = activeSkills.includes(n!); console.log(`${a ? "🟢" : "⚪"} ${n}`); });
+          break;
+        }
         case "model":
           MODEL = arg || MODEL;
           console.log(`模型: ${MODEL}`);
