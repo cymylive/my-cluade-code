@@ -14,7 +14,23 @@ Claude Code 是 Anthropic 推出的 AI 编程助手命令行工具。本项目�
 ## 分支说明
 
 - `orig` — 原始还原源码，仅作参考，不再改动
-- `master` — 开发分支，`src/` 可直接编译，无需中间转换
+- `master` — 开发分支，`claude/src/` 可直接编译
+
+## 项目结构
+
+```
+claude-code/
+├── claude/                   # Claude Code 标准版（cc）
+│   ├── src/                  # 2100+ 源码
+│   ├── dist/claude           # 构建产物（116MB 原生二进制）
+│   ├── package.json          # 构建：bun build → dist/claude
+│   └── tsconfig.json
+├── mcc/                      # Mini Claude Code（规划中）
+├── Dockerfile  Makefile      # 共享构建工具
+├── docs/                     # 架构 + 原理文档
+├── AGENTS.md  README.md      # 项目指引
+└── node_modules/             # 依赖（gitignore）
+```
 
 ## 安装与运行
 
@@ -58,12 +74,15 @@ claude -p "你好"
 | 命令 | 说明 |
 |------|------|
 | `make all` | 构建镜像 → 安装依赖 → 编译 → 冒烟测试 |
-| `make build` | 重新编译（改源码后执行） |
-| `make run ARGS="-p '...'"` | 单次问答 |
-| `make run` | 交互模式（需 TTY） |
+| `make cc-build` | 编译标准版 → `claude/dist/claude` |
+| `make cc-test` | 冒烟测试 |
+| `make cc-run ARGS="-p '...'"` | 单次问答 |
+| `make cc-run` | 交互模式（需 TTY） |
+| `make mcc-build` | 编译轻量版 → `mcc/dist/mcc` |
 | `make shell` | 进入容器 Shell |
-| `make test` | 冒烟测试 |
 | `make clean` | 清理构建产物 |
+
+> `make build / test / run` 是 `cc-build / cc-test / cc-run` 的快捷别名。
 
 ---
 
@@ -75,7 +94,7 @@ claude -p "你好"
 
 ```bash
 git clone https://gitee.com/lynyujiang/my-cluade-code.git
-cd claude-code
+cd claude-code/claude
 bun install
 bun run build                    # → dist/claude（~116MB）
 
@@ -194,38 +213,6 @@ export CLAUDE_CODE_USE_VERTEX=1                           # Google Vertex
 ```
 
 > **注意**：`.env` 文件中值**不能加引号**，Docker `--env-file` 会把引号当作字面量。
-
-## 项目结构
-
-```
-claude-code/
-├── src/                      # 可直接编译的源码
-│   ├── entrypoints/cli.tsx   # CLI 主入口
-│   ├── tools/                # 55+ 内置工具（Bash/File/Agent/MCP...）
-│   ├── services/             # 核心服务（API/MCP/LSP/OAuth...)
-│   ├── components/           # 144 个 React 终端 UI 组件
-│   ├── ink/                  # 自定义 Ink 渲染器（51 文件）
-│   ├── shims/                # Bun/React API 兼容层
-│   ├── stubs/                # Anthropic 内部包 stub（13 个）
-│   └── native-ts/            # 原生 N-API 的 TS 替代实现
-├── docs/                     # 架构文档
-├── package.json              # 构建入口
-├── Dockerfile                # 开发容器
-├── Makefile                  # 容器化构建管理
-└── dist/                     # 构建产物（gitignored）
-    └── claude                # 自包含原生二进制（116MB）
-```
-
-## 构建说明
-
-`src/` 已是可直接编译的源码，构建仅需一行：
-
-```bash
-bun build ./src/entrypoints/cli.tsx --compile --outfile dist/claude
-```
-
-- `--compile`：和官网相同打包方式，输出为自包含原生二进制
-- 产物 `dist/claude` 包含 Bun 运行时，零外部依赖
 
 ## 已知限制
 

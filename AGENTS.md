@@ -6,14 +6,14 @@
 
 **分支说明**：
 - `orig` — 原始还原源码（`feature('FLAG')` 未内联、`src/` 绝对路径），仅作参考，不再改动
-- `master` — 开发分支，`src/` 已是可直接编译的源码（feature 已内联、import 已修正、stub 已生成）
+- `master` — 开发分支，`claude/src/` 已是可直接编译的源码（feature 已内联、import 已修正、stub 已生成）
 
 ## 构建
 
 - **必须用 Bun 构建**：`bun run build`（不可用 node/tsc）
 - **构建流程**：`bun build src/entrypoints/cli.tsx --compile --outfile dist/claude`（~0.5s）
-- 产物：`dist/claude`（~116MB，自包含原生二进制，无需 Node.js）
-- 运行：`./dist/claude -p "hello"`
+- 产物：`claude/dist/claude`（~116MB，自包含原生二进制，无需 Node.js）
+- 运行：`./dist/claude -p "hello"`（在 `claude/` 目录下）
 - 类型检查：`tsc --noEmit`（`npm run typecheck`，仅检查不产出）
 
 ## 开发环境
@@ -24,13 +24,15 @@
 make all         # 一键：镜像构建 → 安装依赖 → 编译 → 冒烟测试
 make image       # 构建 Docker 镜像
 make install     # 安装依赖（bun install）
-make build       # 构建项目（~0.5s）
-make typecheck   # 类型检查
-make test        # 冒烟测试
-make run ARGS="-p '你好'"  # 交互运行
+make cc-build    # 构建项目（~0.5s）
+make cc-typecheck# 类型检查
+make cc-test     # 冒烟测试
+make cc-run ARGS="-p '你好'"  # 交互运行
 make shell       # 进入容器交互 Shell
-make clean       # 清理 dist/ node_modules/
+make clean       # 清理 claude/dist/ mcc/dist/ node_modules/
 ```
+
+> `make build / test / run` 是 `cc-build / cc-test / cc-run` 的快捷别名。
 
 容器使用 `--network=host` 和宿主机 UID/GID 映射，`.env` 文件自动注入。
 
@@ -75,15 +77,16 @@ CLAUDE_CODE_EFFORT_LEVEL=max
 ### 关键目录
 | 目录 | 作用 |
 |------|------|
-| `src/entrypoints/` | CLI/SDK/MCP 入口 |
-| `src/tools/` | 59 个内置工具模块 |
-| `src/services/` | 核心服务（API、MCP、OAuth、插件等）|
-| `src/components/` | 144 React 终端 UI 组件 |
-| `src/ink/` | 自定义 Ink 渲染器（51 文件）|
-| `src/shims/` | Bun/React API 兼容层 |
-| `src/stubs/` | Anthropic 内部包 stub（13 个）|
-| `src/native-ts/` | 原生 N-API 模块的 TS 替代实现 |
-| `src/_vendored/` | 164 个 vendor 第三方 JS 文件 |
+| `claude/src/entrypoints/` | CLI/SDK/MCP 入口 |
+| `claude/src/tools/` | 59 个内置工具模块 |
+| `claude/src/services/` | 核心服务（API、MCP、OAuth、插件等）|
+| `claude/src/components/` | 144 React 终端 UI 组件 |
+| `claude/src/ink/` | 自定义 Ink 渲染器（51 文件）|
+| `claude/src/shims/` | Bun/React API 兼容层 |
+| `claude/src/stubs/` | Anthropic 内部包 stub（13 个）|
+| `claude/src/native-ts/` | 原生 N-API 模块的 TS 替代实现 |
+| `claude/src/_vendored/` | 164 个 vendor 第三方 JS 文件 |
+| `mcc/` | 轻量版（规划中）|
 | `docs/` | 架构文档和原理说明 |
 
 ## 文档规范
