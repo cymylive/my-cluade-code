@@ -7,6 +7,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { execSync } from "child_process";
 import { readFileSync, writeFileSync } from "fs";
+import * as readline from "readline";
 
 // ── 配置 ──
 const anthropic = new Anthropic({
@@ -97,34 +98,38 @@ const SYSTEM_PROMPT = `你是 mcc（Mini Claude Code），一个运行在终端�
 - 读取文件后再做修改
 - 只回答用户问题`;
 
-// ── 主循环 ──
-async function main() {
-  const args = process.argv.slice(2);
-  if (args.includes("--version") || args.includes("-v")) {
-    console.log("mcc v0.1.0");
-    return;
-  }
-  if (args.includes("--help") || args.includes("-h")) {
-    console.log("用法: mcc -p '你的问题'  或  echo '问题' | mcc");
-    return;
-  }
-
-  // 读取输入：-p 参数 > 管道 > 交互式
-  let prompt = "";
-  const pIndex = args.indexOf("-p");
-  if (pIndex !== -1 && args[pIndex + 1]) {
-    prompt = args[pIndex + 1];
-  } else {
-    // 尝试从管道读取
-    if (!process.stdin.isTTY) {
-      prompt = readFileSync("/dev/stdin", "utf-8").trim();
+// ── 交互式 REPL ──
+function repl() {
+  const rl = readline.createInterface({
+    input: process.stdin,
+    output: process.stdout,
+    prompt: "mcc> ",
+  });
+  rl.prompt();
+  rl.on("line", async (line) => {
+    const input = line.trim();
+    if (!input) {
+      rl.prompt();
+      return;
     }
-  }
-  if (!prompt) {
-    console.log("请输入问题: mcc -p '你的问题'");
-    return;
-  }
+    if (input === "/exit" || input === "/q") {
+      rl.close();
+      return;
+    }
+    try {
+      await chat(input);
+    } catch (e: any) {
+      console.error(e.message);
+    }
+    rl.prompt();
+  });
+  rl.on("close", () => {
+    process.exit(0);
+  });
+}
 
+// ── 对话 ──
+async function chat(prompt: string) {
   // 初始化消息历史
   const messages: any[] = [{ role: "user", content: prompt }];
 
@@ -174,6 +179,43 @@ async function main() {
     }
   }
   console.log();
+}
+
+// ── 入口 ──
+async function main() {
+  const args = process.argv.slice(2);
+  if (args.includes("--version") || args.includes("-v")) {
+    console.log("mcc v0.1.0");
+    return;
+  }
+  if (args.includes("--help") || args.includes("-h")) {
+    console.log("用法:");
+    console.log("  mcc                   交互 REPL");
+    console.log("  mcc -p '问题'         单次问答");
+    console.log("  echo '问题' | mcc     管道输入");
+    console.log("  /exit 或 /q           退出");
+    return;
+  }
+
+  // -p 参数
+  const pIdx = args.indexOf("-p");
+  if (pIdx !== -1 && args[pIdx + 1]) {
+    await chat(args[pIdx + 1]);
+    return;
+  }
+
+  // 管道输入
+  if (!process.stdin.isTTY) {
+    const input = readFileSync("/dev/stdin", "utf-8").trim();
+    if (input) {
+      await chat(input);
+      return;
+    }
+  }
+
+  // 交互 REPL
+  console.log("mcc v0.1.0  /exit 退出");
+  repl();
 }
 
 main().catch((e) => {
