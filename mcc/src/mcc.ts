@@ -16,7 +16,7 @@ const BASE_URL = process.env.ANTHROPIC_BASE_URL || "https://api.anthropic.com";
 const API_KEY = process.env.ANTHROPIC_AUTH_TOKEN || process.env.ANTHROPIC_API_KEY || "";
 let MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-4-20250514";
 const VERSION = "0.3.0";
-const SESSION_DIR = join(process.env.HOME || "/tmp", ".mcc", "sessions");
+const SESSION_DIR = join(process.cwd(), ".mcc-sessions");
 
 const anthropic = () => new Anthropic({ baseURL: BASE_URL, apiKey: API_KEY });
 
@@ -250,7 +250,7 @@ ${getSystemInfo()}
 }
 
 // ── 流式对话 ──
-async function chat(prompt: string, history: any[] = [], onToken?: (n: number) => void) {
+async function chat(prompt: string, history: any[] = [], onToken?: (n: number) => void): Promise<any[]> {
   const messages = [...history, { role: "user" as const, content: prompt }];
   let turn = 0;
   const maxTurns = 15;
@@ -309,9 +309,15 @@ async function chat(prompt: string, history: any[] = [], onToken?: (n: number) =
     messages.push({ role: "assistant" as const, content: finalMsg.content });
     messages.push({ role: "user" as const, content: toolResults });
   }
+  return messages;
 }
 
-// ── 会话持久化 ──
+// ── REPL（带初始历史） ──
+function replWithHistory(history: any[], name: string) {
+  sessionHistory = history;
+  sessionName = name;
+  repl();
+}
 function saveSession(name: string, history: any[]) {
   if (!existsSync(SESSION_DIR)) mkdirSync(SESSION_DIR, { recursive: true });
   writeFileSync(join(SESSION_DIR, `${name}.json`), JSON.stringify(history, null, 2));
@@ -327,10 +333,12 @@ function listSessions(): string[] {
   return execSync(`ls '${SESSION_DIR}'`, { encoding: "utf-8" }).trim().split("\n").map(f => f.replace(".json", ""));
 }
 
+// ── 会话状态 ──
+let sessionHistory: any[] = [];
+let sessionName = "";
+
 // ── REPL ──
 function repl() {
-  let sessionHistory: any[] = [];
-  let sessionName = "";
 
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout, prompt: "mcc> " });
 
@@ -347,7 +355,9 @@ function repl() {
       const arg = args.join(" ");
 
       switch (cmd) {
-        case "exit": case "q": console.log("再见！"); rl.close(); return;
+        case "exit": case "q":
+          if (sessionHistory.length > 0) saveSession("last", sessionHistory);
+          console.log("再见！"); rl.close(); return;
         case "clear": sessionHistory = []; sessionName = ""; console.log("会话已清空"); break;
         case "help":
           console.log("/model <name>  切换模型");
@@ -410,15 +420,35 @@ async function main() {
   if (args.includes("--version") || args.includes("-v")) { console.log(`mcc v${VERSION}`); return; }
   if (args.includes("--help") || args.includes("-h")) {
     console.log(`mcc v${VERSION} — Mini Claude Code`);
-    console.log("  mcc                  REPL 交互");
-    console.log("  mcc -p '问题'        单次问答");
-    console.log("  echo '问题' | mcc    管道输入");
+    console.log("  mcc                    REPL 交互");
+    console.log("  mcc -p '问题'         单次问答");
+    console.log("  mcc -c                恢复上次会话");
+    console.log("  mcc -c <name>         恢复指定会话");
+    console.log("  echo '问题' | mcc     管道输入");
+    return;
+  }
+
+  // -c / --continue 恢复会话
+  const cIdx = args.indexOf("-c") !== -1 ? args.indexOf("-c") : args.indexOf("--continue");
+  if (cIdx !== -1) {
+    const name = args[cIdx + 1] && !args[cIdx + 1].startsWith("-") ? args[cIdx + 1] : "last";
+    const history = loadSession(name) || [];
+    if (history.length > 0) console.log(`恢复会话: ${name}（${history.length} 条消息）\n`);
+    // 有 -p 则追加问题，否则进入 REPL
+    const pIdx = args.indexOf("-p");
+    if (pIdx !== -1 && args[pIdx + 1]) {
+      const h = await chat(args[pIdx + 1], history);
+      saveSession(name, h);
+      console.log();
+      return;
+    }
+    replWithHistory(history, name);
     return;
   }
 
   const pIdx = args.indexOf("-p");
-  if (pIdx !== -1 && args[pIdx + 1]) { await chat(args[pIdx + 1]); console.log(); return; }
-  if (!process.stdin.isTTY) { const i = readFileSync("/dev/stdin", "utf-8").trim(); if (i) { await chat(i); console.log(); return; } }
+  if (pIdx !== -1 && args[pIdx + 1]) { const h = await chat(args[pIdx + 1]); saveSession("last", h); console.log(); return; }
+  if (!process.stdin.isTTY) { const i = readFileSync("/dev/stdin", "utf-8").trim(); if (i) { const h = await chat(i); saveSession("last", h); console.log(); return; } }
 
   repl();
 }
