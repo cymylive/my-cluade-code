@@ -14,8 +14,9 @@ RUN apt-get update && apt-get install -y \
 # Install Bun globally
 RUN npm install -g bun
 
-# Register 'claude' as a global command (symlink to binary)
+# Register global commands
 RUN printf '#!/bin/bash\n/app/claude/dist/claude "$@"' > /usr/local/bin/claude && chmod +x /usr/local/bin/claude
+RUN printf '#!/bin/bash\n/app/mcc/dist/mcc "$@"' > /usr/local/bin/mcc && chmod +x /usr/local/bin/mcc
 
 # Set working directory
 WORKDIR /app/claude

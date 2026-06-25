@@ -1,0 +1,11 @@
+{
+  "name": "mcc",
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "build": "bun build ./src/mcc.ts --compile --outfile dist/mcc"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.74.0"
+  }
+}
