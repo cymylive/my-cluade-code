@@ -25,10 +25,13 @@ claude-code/
 │   ├── dist/claude           # 构建产物（116MB 原生二进制）
 │   ├── package.json          # 构建：bun build → dist/claude
 │   └── tsconfig.json
-├── mcc/                      # Mini Claude Code（规划中）
+├── mcc/                      # Mini Claude Code（单文件 ~400 行）
+│   ├── src/mcc.ts            # 核心源码
+│   ├── dist/mcc              # 构建产物（91MB 原生二进制）
+│   └── .mcc-skills/          # 技能文件（可选）
 ├── Dockerfile  Makefile      # 共享构建工具
 ├── docs/                     # 架构 + 原理文档
-├── AGENTS.md  README.md      # 项目指引
+├── Todo.md  AGENTS.md        # 项目指引
 └── node_modules/             # 依赖（gitignore）
 ```
 
@@ -187,6 +190,40 @@ claude -p "你好"           # 直接在宿主机使用
 | 全局命令 | `make run ARGS="..."` | `./dist/claude` | `claude` | `claude` |
 | 启动速度 | Docker 启动开销 | 二进制直接运行 | 二进制直接运行 | Docker 启动开销 |
 | 适合场景 | 开发迭代 | 分发部署 | 日常使用 | 临时使用 |
+
+---
+
+## cc vs mcc
+
+项目提供两个版本：
+
+**cc** — Claude Code 标准版：2100+ 源码，React + Ink TUI，55+ 工具，MCP/Agent。
+
+**mcc** — Mini Claude Code：单文件 ~400 行，8 个核心工具，即用即走。
+
+| | cc | mcc |
+|---|---|---|
+| 源码 | 2100+ 文件 | 1 文件 ~400 行 |
+| 工具 | 55+ | 8（Bash/Read/Write/Edit/Grep/Glob/WebFetch/Todo） |
+| 产物 | 116MB | 91MB |
+| UI | React + Ink | console.log + REPL |
+| 流式输出 | ✅ | ✅ |
+| 多轮对话 | ✅ | ✅ |
+| 会话持久化 | ✅ | ✅ |
+| 技能系统 | ✅（19 个） | ✅（.mcc-skills/） |
+| `-c` 恢复 | ✅ | ✅ |
+
+### mcc 快速使用
+
+```bash
+make mcc-build && make mcc-test    # 构建 + 测试
+make mcc-run ARGS="-p '你好'"      # 单次问答
+make mcc-run ARGS="-c -p '继续'"   # 恢复会话
+
+make shell && mcc                   # REPL 交互
+mcc> /skill linux                   # 激活技能
+mcc> /model deepseek-v4-flash       # 切换模型
+```
 
 ## API 配置
 

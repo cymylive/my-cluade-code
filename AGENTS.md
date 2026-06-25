@@ -86,8 +86,17 @@ CLAUDE_CODE_EFFORT_LEVEL=max
 | `claude/src/stubs/` | Anthropic 内部包 stub（13 个）|
 | `claude/src/native-ts/` | 原生 N-API 模块的 TS 替代实现 |
 | `claude/src/_vendored/` | 164 个 vendor 第三方 JS 文件 |
-| `mcc/` | 轻量版（规划中）|
+| `mcc/src/mcc.ts` | 轻量版源码（单文件 ~400 行）|
 | `docs/` | 架构文档和原理说明 |
+
+## 多版本管理
+
+项目含两个独立版本，共享 Docker 和 Makefile：
+
+- **cc**（`claude/`）：`make cc-build/cc-run`，快捷别名 `make build/run`，2100+ 源码
+- **mcc**（`mcc/`）：`make mcc-build/mcc-run`，单文件 ~400 行，8 工具，REPL + 技能 + 会话
+
+修改 mcc 不需要重建 cc，容器内 `claude` 和 `mcc` 均为全局命令。
 
 ## 文档规范
 
