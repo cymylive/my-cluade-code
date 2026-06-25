@@ -1,87 +1,144 @@
 /**
- * mcc — Mini Claude Code v0.2.0
- * 从完整版 Claude Code 剥离的核心循环，~300 行单文件。
- * 功能：AI 对话 + 工具调用 + 流式输出 + 多轮对话 + 会话管理。
+ * mcc — Mini Claude Code v0.3.0
+ * 工具对齐 CC：Bash / Read / Write / Edit / Glob / Grep / WebFetch / Todo
+ * 功能对齐：流式输出 / 多轮会话 / Token 统计 / 会话持久化 / 模型切换
  */
 
 import Anthropic from "@anthropic-ai/sdk";
 import { execSync } from "child_process";
-import { readFileSync, writeFileSync } from "fs";
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from "fs";
+import { statSync } from "fs";
+import { join, dirname } from "path";
 import * as readline from "readline";
 
 // ── 配置 ──
-const anthropic = new Anthropic({
-  baseURL: process.env.ANTHROPIC_BASE_URL || "https://api.anthropic.com",
-  apiKey: process.env.ANTHROPIC_AUTH_TOKEN || process.env.ANTHROPIC_API_KEY || "",
-});
-const MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-4-20250514";
-const VERSION = "0.2.0";
+const BASE_URL = process.env.ANTHROPIC_BASE_URL || "https://api.anthropic.com";
+const API_KEY = process.env.ANTHROPIC_AUTH_TOKEN || process.env.ANTHROPIC_API_KEY || "";
+let MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-4-20250514";
+const VERSION = "0.3.0";
+const SESSION_DIR = join(process.env.HOME || "/tmp", ".mcc", "sessions");
+
+const anthropic = () => new Anthropic({ baseURL: BASE_URL, apiKey: API_KEY });
 
 // ── 系统信息 ──
 function getSystemInfo() {
-  const cwd = process.cwd();
-  const date = new Date().toLocaleString("zh-CN");
-  const os = `${process.platform} ${process.arch}`;
-  return `工作目录: ${cwd}\n当前时间: ${date}\n操作系统: ${os}\n终端: ${process.env.TERM || "unknown"}`;
+  return `工作目录: ${process.cwd()}\n时间: ${new Date().toLocaleString("zh-CN")}\n系统: ${process.platform} ${process.arch}`;
+}
+
+// ── Token 估算 ──
+function estimateTokens(text: string): number {
+  return Math.ceil(text.length / 4); // 粗略估算：~4 字符/token
 }
 
 // ── 工具定义 ──
 const tools = [
   {
     name: "Bash",
-    description: `执行 Shell 命令。返回 stdout/stderr 和退出码。
-- 命令在子进程中执行，工作目录为当前目录
-- 避免执行无限循环或长时间运行的命令`,
+    description: `执行 Shell 命令，返回 stdout/stderr 和退出码。`,
     input_schema: {
       type: "object" as const,
       properties: {
-        command: { type: "string", description: "要执行的 Shell 命令" },
-        timeout: { type: "number", description: "超时秒数，默认 30" },
+        command: { type: "string", description: "Shell 命令" },
+        timeout: { type: "number", description: "超时秒数，默认 60" },
       },
       required: ["command"],
     },
   },
   {
     name: "Read",
-    description: `读取文件内容。
-- 支持读取文本文件，自动截断过长内容
-- 可用 limit 参数限制读取行数`,
+    description: `读取文件内容。支持 limit 限制行数，支持 offset 指定起始行。`,
     input_schema: {
       type: "object" as const,
       properties: {
-        file_path: { type: "string", description: "文件路径（相对或绝对）" },
-        limit: { type: "number", description: "最大读取行数，默认全部" },
+        file_path: { type: "string" },
+        offset: { type: "number", description: "起始行号（从 1 开始）" },
+        limit: { type: "number", description: "最大行数" },
       },
       required: ["file_path"],
     },
   },
   {
     name: "Write",
-    description: `写入文件内容。
-- 会覆盖已存在的文件
-- 不会自动创建父目录，请先用 Bash mkdir`,
+    description: `写入或覆盖文件。不会自动创建父目录。`,
     input_schema: {
       type: "object" as const,
       properties: {
-        file_path: { type: "string", description: "文件路径" },
-        content: { type: "string", description: "写入的内容" },
+        file_path: { type: "string" },
+        content: { type: "string" },
       },
       required: ["file_path", "content"],
     },
   },
   {
-    name: "Grep",
-    description: `在文件中搜索匹配的文本行。
-- 支持正则表达式
-- 递归搜索目录时使用 -r 参数`,
+    name: "Edit",
+    description: `在文件中执行精确的字符串替换。old_str 必须完全匹配文件中内容（含缩进）。`,
     input_schema: {
       type: "object" as const,
       properties: {
-        pattern: { type: "string", description: "搜索模式（支持正则）" },
-        path: { type: "string", description: "搜索路径（文件或目录）" },
+        file_path: { type: "string" },
+        old_string: { type: "string", description: "要替换的文本" },
+        new_string: { type: "string", description: "替换后的文本" },
+      },
+      required: ["file_path", "old_string", "new_string"],
+    },
+  },
+  {
+    name: "Grep",
+    description: `搜索文件内容，支持正则表达式。自动对目录递归搜索。`,
+    input_schema: {
+      type: "object" as const,
+      properties: {
+        pattern: { type: "string", description: "正则表达式" },
+        path: { type: "string", description: "搜索路径" },
         include: { type: "string", description: "文件过滤，如 '*.ts'" },
       },
       required: ["pattern", "path"],
+    },
+  },
+  {
+    name: "Glob",
+    description: `按通配符模式查找文件。返回匹配的文件路径列表。`,
+    input_schema: {
+      type: "object" as const,
+      properties: {
+        pattern: { type: "string", description: "通配符，如 '**/*.ts' 或 'src/**' " },
+        path: { type: "string", description: "搜索根目录，默认当前目录" },
+      },
+      required: ["pattern"],
+    },
+  },
+  {
+    name: "WebFetch",
+    description: `获取网页内容。返回文本内容（HTML 会提取纯文本）。`,
+    input_schema: {
+      type: "object" as const,
+      properties: {
+        url: { type: "string", description: "网页 URL" },
+        timeout: { type: "number", description: "超时秒数，默认 10" },
+      },
+      required: ["url"],
+    },
+  },
+  {
+    name: "TodoWrite",
+    description: `创建和管理任务列表。用于跟踪多步骤工作进度。`,
+    input_schema: {
+      type: "object" as const,
+      properties: {
+        todos: {
+          type: "array",
+          description: "任务列表",
+          items: {
+            type: "object",
+            properties: {
+              content: { type: "string", description: "任务描述" },
+              status: { type: "string", enum: ["pending", "in_progress", "completed"], description: "状态" },
+            },
+            required: ["content", "status"],
+          },
+        },
+      },
+      required: ["todos"],
     },
   },
 ];
@@ -90,53 +147,87 @@ const tools = [
 async function executeTool(name: string, input: any): Promise<string> {
   switch (name) {
     case "Bash": {
-      const timeout = (input.timeout || 30) * 1000;
+      const timeout = (input.timeout || 60) * 1000;
       try {
-        return execSync(input.command, {
-          cwd: process.cwd(),
-          timeout,
-          maxBuffer: 2 * 1024 * 1024,
-          encoding: "utf-8",
-        }).toString();
+        return execSync(input.command, { cwd: process.cwd(), timeout, maxBuffer: 4_194_304, encoding: "utf-8" }).toString();
       } catch (e: any) {
-        const out = [e.stdout, e.stderr, e.status ? `exit:${e.status}` : ""]
-          .filter(Boolean).join("\n");
-        return out || e.message;
+        return [e.stdout, e.stderr, e.status ? `exit:${e.status}` : ""].filter(Boolean).join("\n") || e.message;
       }
     }
     case "Read": {
       const content = readFileSync(input.file_path, "utf-8");
       const lines = content.split("\n");
-      const limit = input.limit || lines.length;
-      const result = lines.slice(0, limit).join("\n");
-      const truncated = lines.length > limit ? `\n...（共${lines.length}行，已截断）` : "";
-      return result + truncated;
+      const off = (input.offset || 1) - 1;
+      const lim = input.limit || lines.length - off;
+      const result = lines.slice(off, off + lim).join("\n");
+      const info = off > 0 || lim < lines.length ? `\n[行${off + 1}-${off + lim}/${lines.length}]` : "";
+      return result + info;
     }
     case "Write": {
+      const dir = dirname(input.file_path);
+      if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
       writeFileSync(input.file_path, input.content, "utf-8");
       const lines = input.content.split("\n").length;
-      return `✓ 已写入 ${input.file_path}（${lines}行，${input.content.length}字节）`;
+      return `已写入 ${input.file_path}（${lines}行, ${input.content.length}字节）`;
+    }
+    case "Edit": {
+      const content = readFileSync(input.file_path, "utf-8");
+      if (!content.includes(input.old_string)) {
+        return `错误: 文件中未找到 old_string。请确认内容完全匹配（含缩进和空格）。`;
+      }
+      const newContent = content.replace(input.old_string, input.new_string);
+      writeFileSync(input.file_path, newContent, "utf-8");
+      return `已修改 ${input.file_path}`;
     }
     case "Grep": {
-      const grepPath = input.path;
-      const isDir = (() => { try { return require("fs").statSync(grepPath).isDirectory(); } catch { return false; } })();
+      const isDir = (() => { try { return statSync(input.path).isDirectory(); } catch { return false; } })();
       const args = ["-n", "--color=never"];
       if (isDir) args.push("-r");
       if (input.include) args.push("--include", input.include);
+      const escaped = input.pattern.replace(/'/g, "'\\''");
       try {
-        const escaped = input.pattern.replace(/'/g, "'\\''");
-        const cmd = `grep ${args.join(" ")} '${escaped}' '${grepPath}'`;
-        return execSync(cmd, {
-          cwd: process.cwd(),
-          timeout: 10000,
-          maxBuffer: 1024 * 1024,
-          encoding: "utf-8",
+        return execSync(`grep ${args.join(" ")} '${escaped}' '${input.path}'`, {
+          cwd: process.cwd(), timeout: 10000, maxBuffer: 1_048_576, encoding: "utf-8",
         }).toString();
       } catch (e: any) {
-        if (e.status === 1) return "（无匹配）";
-        if (e.status === 2) return `grep 错误: ${e.stderr || e.message}`;
-        return e.stdout || e.stderr || e.message;
+        if (e.status === 1) return "无匹配结果";
+        if (e.status === 2) return e.stderr || "grep 参数错误";
+        return e.stdout || "";
       }
+    }
+    case "Glob": {
+      const root = input.path || ".";
+      const escaped = root.replace(/'/g, "'\\''") + "/" + input.pattern;
+      try {
+        return execSync(`find '${root}' -path '${root}/${input.pattern}' -not -path '*/node_modules/*' -not -path '*/.git/*' | head -100`, {
+          cwd: process.cwd(), timeout: 5000, maxBuffer: 1_048_576, encoding: "utf-8",
+        }).toString() || "无匹配文件";
+      } catch { return "无匹配文件"; }
+    }
+    case "WebFetch": {
+      const timeout = (input.timeout || 10) * 1000;
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeout);
+        const r = await fetch(input.url, { signal: controller.signal, headers: { "User-Agent": "mcc/0.3" } });
+        clearTimeout(timer);
+        const html = await r.text();
+        // 简单提取纯文本
+        const text = html.replace(/<script[^>]*>[\s\S]*?<\/script>/gi, "")
+          .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, "")
+          .replace(/<[^>]+>/g, " ")
+          .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+          .replace(/\s+/g, " ").trim();
+        return text.slice(0, 10000);
+      } catch (e: any) {
+        return `获取失败: ${e.message}`;
+      }
+    }
+    case "TodoWrite": {
+      const todos = input.todos || [];
+      if (todos.length === 0) return "任务列表为空";
+      const statusIcon = { pending: "⬜", in_progress: "🔄", completed: "✅" } as const;
+      return todos.map((t: any, i: number) => `${statusIcon[t.status as keyof typeof statusIcon] || "❓"} ${i + 1}. ${t.content}`).join("\n");
     }
     default:
       return `未知工具: ${name}`;
@@ -144,133 +235,165 @@ async function executeTool(name: string, input: any): Promise<string> {
 }
 
 // ── 系统提示词 ──
-const systemPrompt = () => `你是 mcc（Mini Claude Code v${VERSION}），运行在终端中的 AI 编程助手。
+function systemPrompt() {
+  return `你是 mcc（Mini Claude Code v${VERSION}），运行在终端中的 AI 编程助手。
 
 ${getSystemInfo()}
 
-你可以使用工具：Bash（执行命令）、Read（读文件）、Write（写文件）、Grep（搜索文本）。
+可用工具：Bash（执行命令）| Read/Write（读写文件）| Edit（精确替换文本）| Grep（搜索内容）| Glob（查找文件）| WebFetch（获取网页）| TodoWrite（任务列表）
+
 原则：
-- 先读后改，了解上下文再操作
-- 命令执行前说明意图
-- 回答简洁直接，用中文`;
+- 用 Bash 执行命令前说明意图
+- 先 Read 文件再 Edit，old_string 必须与原文完全一致（含缩进）
+- 复杂任务用 TodoWrite 拆分步骤
+- 用中文简洁回答`;
+}
 
 // ── 流式对话 ──
-async function chat(prompt: string, history: any[] = []) {
+async function chat(prompt: string, history: any[] = [], onToken?: (n: number) => void) {
   const messages = [...history, { role: "user" as const, content: prompt }];
   let turn = 0;
   const maxTurns = 15;
+  let totalTokens = 0;
 
   while (turn < maxTurns) {
     turn++;
-    const stream = anthropic.beta.messages.stream({
+    const stream = anthropic().beta.messages.stream({
       model: MODEL,
-      max_tokens: 4096,
+      max_tokens: 8192,
       system: systemPrompt(),
       messages,
-      tools,
+      tools: tools as any,
     });
 
-    const blocks: any[] = [];
+    let textOutput = "";
     let hasToolUse = false;
-    const toolCalls: any[] = [];
-
-    // 流式输出文本 + 收集工具调用
-    const toolInputs: Map<string, string> = new Map();
-    const toolNames: Map<string, string> = new Map();
+    let inputTokens = 0, outputTokens = 0;
 
     for await (const event of stream) {
-      if (event.type === "content_block_delta") {
-        if (event.delta.type === "text_delta") {
-          process.stdout.write(event.delta.text);
-        } else if (event.delta.type === "input_json_delta") {
-          const id = (event as any).index; // 用 index 区分不同 tool_use 块
-          const current = toolInputs.get(String(id)) || "";
-          toolInputs.set(String(id), current + event.delta.partial_json);
-        }
+      if (event.type === "message_start") {
+        inputTokens = (event.message as any).usage?.input_tokens || 0;
+      } else if (event.type === "message_delta") {
+        outputTokens = (event as any).usage?.output_tokens || 0;
+      } else if (event.type === "content_block_delta" && event.delta.type === "text_delta") {
+        textOutput += event.delta.text;
+        process.stdout.write(event.delta.text);
       } else if (event.type === "content_block_start" && event.content_block.type === "tool_use") {
         hasToolUse = true;
-        toolNames.set(String((event as any).index), event.content_block.name);
       }
     }
 
-    // 获取完整消息
     const finalMsg = await stream.finalMessage();
-    blocks.push(...finalMsg.content);
+    totalTokens += inputTokens + outputTokens;
+    if (onToken) onToken(totalTokens);
 
     if (!hasToolUse) {
       messages.push({ role: "assistant" as const, content: finalMsg.content });
       console.log();
+      console.log(`[${totalTokens} tokens, ${turn} 轮]`);
       break;
     }
 
-    // 执行工具并回传结果
+    // 执行工具
     const toolResults: any[] = [];
     const toolBlocks = finalMsg.content.filter((b: any) => b.type === "tool_use");
 
     for (const tool of toolBlocks) {
-      const name = tool.name;
-      const input = tool.input;
-      console.log(`🔧 ${name}: ${JSON.stringify(input).slice(0, 100)}`);
-      const result = await executeTool(name, input);
-      const preview = result.slice(0, 500);
+      console.log(`\n🔧 ${tool.name}: ${JSON.stringify(tool.input).slice(0, 120)}`);
+      const result = await executeTool(tool.name, tool.input);
+      const preview = result.replace(/\n/g, " ").slice(0, 500);
       console.log(`   ${preview}${result.length > 500 ? "..." : ""}`);
-      toolResults.push({
-        type: "tool_result" as const,
-        tool_use_id: tool.id,
-        content: result,
-      });
+      toolResults.push({ type: "tool_result" as const, tool_use_id: tool.id, content: result });
     }
 
-    messages.push({ role: "assistant" as const, content: blocks });
+    messages.push({ role: "assistant" as const, content: finalMsg.content });
     messages.push({ role: "user" as const, content: toolResults });
   }
+}
+
+// ── 会话持久化 ──
+function saveSession(name: string, history: any[]) {
+  if (!existsSync(SESSION_DIR)) mkdirSync(SESSION_DIR, { recursive: true });
+  writeFileSync(join(SESSION_DIR, `${name}.json`), JSON.stringify(history, null, 2));
+  console.log(`会话已保存: ${name}`);
+}
+function loadSession(name: string): any[] | null {
+  const path = join(SESSION_DIR, `${name}.json`);
+  if (!existsSync(path)) { console.log(`会话不存在: ${name}`); return null; }
+  return JSON.parse(readFileSync(path, "utf-8"));
+}
+function listSessions(): string[] {
+  if (!existsSync(SESSION_DIR)) return [];
+  return execSync(`ls '${SESSION_DIR}'`, { encoding: "utf-8" }).trim().split("\n").map(f => f.replace(".json", ""));
 }
 
 // ── REPL ──
 function repl() {
   let sessionHistory: any[] = [];
+  let sessionName = "";
 
-  const rl = readline.createInterface({
-    input: process.stdin,
-    output: process.stdout,
-    prompt: "mcc> ",
-  });
+  const rl = readline.createInterface({ input: process.stdin, output: process.stdout, prompt: "mcc> " });
 
-  console.log(`mcc v${VERSION}  /help 帮助  /clear 清空  /exit 退出`);
+  console.log(`mcc v${VERSION}  模型:${MODEL}  /help 帮助  /exit 退出`);
   rl.prompt();
 
   rl.on("line", async (line) => {
     const input = line.trim();
     if (!input) { rl.prompt(); return; }
 
-    // 命令
-    switch (input) {
-      case "/exit":
-      case "/q":
-        console.log("再见！");
-        rl.close();
-        return;
-      case "/clear":
-        sessionHistory = [];
-        console.log("会话已清空");
-        rl.prompt();
-        return;
-      case "/help":
-        console.log("命令: /exit 退出  /clear 清空会话  /help 帮助");
-        rl.prompt();
-        return;
-      case "/system":
-        console.log(getSystemInfo());
-        rl.prompt();
-        return;
+    // 命令路由
+    if (input.startsWith("/")) {
+      const [cmd, ...args] = input.slice(1).split(/\s+/);
+      const arg = args.join(" ");
+
+      switch (cmd) {
+        case "exit": case "q": console.log("再见！"); rl.close(); return;
+        case "clear": sessionHistory = []; sessionName = ""; console.log("会话已清空"); break;
+        case "help":
+          console.log("/model <name>  切换模型");
+          console.log("/save <name>   保存会话");
+          console.log("/load <name>   加载会话");
+          console.log("/list          列出会话");
+          console.log("/system        系统信息");
+          console.log("/clear         清空会话");
+          console.log("/exit /q       退出");
+          break;
+        case "model":
+          MODEL = arg || MODEL;
+          console.log(`模型: ${MODEL}`);
+          break;
+        case "save":
+          if (!arg) { console.log("用法: /save <名称>"); break; }
+          sessionName = arg;
+          saveSession(sessionName, sessionHistory);
+          break;
+        case "load":
+          if (!arg) { console.log("用法: /load <名称>"); break; }
+          const h = loadSession(arg);
+          if (h) { sessionHistory = h; sessionName = arg; console.log(`已加载: ${arg}（${h.length} 条消息）`); }
+          break;
+        case "list": {
+          const sessions = listSessions();
+          console.log(sessions.length ? sessions.join("\n") : "没有已保存的会话");
+          break;
+        }
+        case "system": console.log(getSystemInfo()); break;
+        default: console.log(`未知命令: /${cmd}`);
+      }
+      rl.prompt();
+      return;
     }
 
     // 对话
     try {
-      process.stdout.write("\n"); // 换行
-      await chat(input, sessionHistory);
+      process.stdout.write("\n");
+      const tokenCount: number[] = [];
+      await chat(input, sessionHistory, (n) => tokenCount[0] = n);
+
       sessionHistory.push({ role: "user", content: input });
-      sessionHistory.push({ role: "assistant", content: "（见上方输出）" });
+      sessionHistory.push({ role: "assistant", content: "（见输出）" });
+
+      if (sessionName) saveSession(sessionName, sessionHistory);
     } catch (e: any) {
       console.error(`错误: ${e.message}`);
     }
@@ -284,34 +407,18 @@ function repl() {
 async function main() {
   const args = process.argv.slice(2);
 
-  if (args.includes("--version") || args.includes("-v")) {
-    console.log(`mcc v${VERSION}`);
-    return;
-  }
+  if (args.includes("--version") || args.includes("-v")) { console.log(`mcc v${VERSION}`); return; }
   if (args.includes("--help") || args.includes("-h")) {
     console.log(`mcc v${VERSION} — Mini Claude Code`);
-    console.log("用法:");
-    console.log("  mcc                   交互 REPL");
-    console.log("  mcc -p '问题'         单次问答");
-    console.log("  echo '问题' | mcc     管道输入");
-    console.log("");
-    console.log("REPL 命令:");
-    console.log("  /exit /q              退出");
-    console.log("  /clear                清空会话");
-    console.log("  /system               显示系统信息");
+    console.log("  mcc                  REPL 交互");
+    console.log("  mcc -p '问题'        单次问答");
+    console.log("  echo '问题' | mcc    管道输入");
     return;
   }
 
   const pIdx = args.indexOf("-p");
-  if (pIdx !== -1 && args[pIdx + 1]) {
-    await chat(args[pIdx + 1]);
-    return;
-  }
-
-  if (!process.stdin.isTTY) {
-    const input = readFileSync("/dev/stdin", "utf-8").trim();
-    if (input) { await chat(input); return; }
-  }
+  if (pIdx !== -1 && args[pIdx + 1]) { await chat(args[pIdx + 1]); console.log(); return; }
+  if (!process.stdin.isTTY) { const i = readFileSync("/dev/stdin", "utf-8").trim(); if (i) { await chat(i); console.log(); return; } }
 
   repl();
 }
