@@ -1,5 +1,6 @@
-.PHONY: help all image install build typecheck test run shell clean
+.PHONY: help all image install cc-build cc-typecheck cc-test cc-run shell clean
 .PHONY: mcc-build mcc-test mcc-run
+.PHONY: build typecheck test run
 
 # Image name
 IMAGE_NAME ?= claude-code-dev
@@ -32,55 +33,62 @@ DOCKER_MCC_TTY    = $(DOCKER_BASE) -it -w /app/mcc $(IMAGE_NAME)
 
 help:
 	@echo "=========================================="
-	@echo "  Claude Code 容器化管理 (Docker + Makefile)"
+	@echo "  Claude Code 容器化管理"
 	@echo "=========================================="
 	@echo ""
 	@echo "▶ 环境搭建"
-	@echo "  make image       构建 Docker 开发与测试镜像"
-	@echo "  make install     容器内执行 bun install 安装依赖"
-	@echo "                   结果写入宿主机 node_modules/"
-	@echo "  make all         一键执行全部流程（image→install→build→test）"
+	@echo "  make image       构建 Docker 镜像"
+	@echo "  make install     安装依赖"
+	@echo "  make all         一键就绪 → cc-test"
 	@echo ""
-	@echo "▶ claude 完整版"
-	@echo "  make build       构建 → claude/dist/claude"
-	@echo "  make typecheck   类型检查"
-	@echo "  make test        冒烟测试"
-	@echo "  make run         运行 (ARGS=\"-p '你好'\")"
+	@echo "▶ cc — Claude Code 标准版"
+	@echo "  make cc-build    构建 → claude/dist/claude"
+	@echo "  make cc-test     冒烟测试"
+	@echo "  make cc-run      运行 (ARGS=\"-p '你好'\")"
 	@echo ""
-	@echo "▶ mcc 轻量版"
+	@echo "▶ mcc — Mini Claude Code"
 	@echo "  make mcc-build   构建 → mcc/dist/mcc"
 	@echo "  make mcc-test    冒烟测试"
 	@echo "  make mcc-run     运行 (ARGS=\"-p '你好'\")"
 	@echo ""
+	@echo "▶ 快捷别名"
+	@echo "  make build / test / run  →  cc-build / cc-test / cc-run"
+	@echo ""
 	@echo "▶ 其他"
-	@echo "  make shell       进入容器交互式 Shell"
-	@echo "  make clean       清理构建产物 (claude/ mcc/)"
+	@echo "  make shell       进入容器 Shell"
+	@echo "  make clean       清理构建产物"
 
 image:
 	docker build --network=host -t $(IMAGE_NAME) .
 
-all: image install build test
+all: image install cc-build cc-test
 
 install:
 	$(DOCKER_CLAUDE) bun install
 
-build:
+cc-build:
 	$(DOCKER_CLAUDE) bun run build
 
-typecheck:
+cc-typecheck:
 	$(DOCKER_CLAUDE) bun run typecheck
 
-test: build
-	@echo "Running claude smoke test..."
+cc-test: cc-build
+	@echo "Running cc smoke test..."
 	$(DOCKER_CLAUDE) claude --version
-	$(DOCKER_CLAUDE) claude --help > /dev/null && echo "claude smoke test passed!"
+	$(DOCKER_CLAUDE) claude --help > /dev/null && echo "cc smoke test passed!"
 
-run:
+cc-run:
 ifeq ($(ARGS),)
 	$(DOCKER_CLAUDE_TTY) claude
 else
 	$(DOCKER_CLAUDE) claude $(ARGS) < /dev/null
 endif
+
+# ── 快捷别名 ──
+build: cc-build
+typecheck: cc-typecheck
+test: cc-test
+run: cc-run
 
 mcc-build:
 	$(DOCKER_MCC) bun run build
