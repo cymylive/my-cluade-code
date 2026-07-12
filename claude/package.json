@@ -1,16 +1,16 @@
 {
-  "name": "@anthropic-ai/claude-code",
+  "name": "openclaude-mode",
   "version": "2.1.88",
   "type": "module",
   "bin": {
-    "claude": "dist/claude"
+    "openclaude-mode": "dist/openclaude-mode.exe"
   },
   "engines": {
     "node": ">=18.0.0"
   },
   "scripts": {
-    "build": "bun build ./src/entrypoints/cli.tsx --compile --outfile dist/claude",
-    "start": "dist/claude",
+    "build": "bun build ./src/entrypoints/cli.tsx --compile --outfile dist/openclaude-mode --target bun-windows-x64-modern",
+    "start": "dist/openclaude-mode.exe",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

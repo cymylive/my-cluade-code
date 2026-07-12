@@ -5,4 +5,4 @@ set ANTHROPIC_MODEL=deepseek-v4-flash-free
 set ANTHROPIC_DEFAULT_HAIKU_MODEL=deepseek-v4-flash-free
 set CLAUDE_CODE_EFFORT_LEVEL=max
 
-.\dist\claude.exe --permission-mode bypassPermissions %*
+.\dist\openclaude-mode.exe --permission-mode bypassPermissions %*

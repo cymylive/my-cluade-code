@@ -1,6 +1,6 @@
-# Claude Code v2.1.88 - Source Restored
+# OpenClaude Mode v2.1.88
 
-> 从 `@anthropic-ai/claude-code@2.1.88` 的 Source Map 完整还原的 TypeScript 源码，可独立构建运行。
+基于 Claude Code v2.1.88 源码深度定制，支持 **OpenCode Zen 免费模型**、5 款主题、侧边栏、100M 上下文解锁。
 
 ## 项目简介
 

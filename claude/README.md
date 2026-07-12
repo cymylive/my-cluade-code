@@ -1,4 +1,4 @@
-# Claude Code 魔改版 v2.1.88
+# OpenClaude Mode v2.1.88
 
 基于 Claude Code 泄漏源码深度定制，支持 **OpenCode Zen 免费模型**，数据默认保存在本地。
 
@@ -127,7 +127,7 @@ set ANTHROPIC_MODEL=deepseek-v4-flash
 
 ```
 claude/
-├── dist/claude.exe            # 编译产物
+├── dist/openclaude-mode.exe   # 编译产物
 ├── .claude/                    # 运行时数据（自动创建）
 ├── run-zen.bat                 # 启动脚本
 ├── run-deepseek.bat
@@ -156,8 +156,9 @@ claude/
 ## 从源码编译
 
 ```powershell
-# 使用 baseline bun 编译通用 CPU exe
-& "I:\opencode-tui-mod-skill_opencode_魔改源代码插件\bun-windows-x64-baseline\bun.exe" build ./src/entrypoints/cli.tsx --compile --outfile dist/claude --target bun-windows-x64-modern
+bun run build
+# 或使用 baseline bun 编译通用 CPU exe
+& "I:\opencode-tui-mod-skill_opencode_魔改源代码插件\bun-windows-x64-baseline\bun.exe" build ./src/entrypoints/cli.tsx --compile --outfile dist/openclaude-mode --target bun-windows-x64-modern
 ```
 
 ---
