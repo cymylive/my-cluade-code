@@ -217,10 +217,9 @@ function MessageRowImpl(t0) {
     }
   }
   let t5;
-  if ($[34] !== displayMsg || $[35] !== isTranscriptMode) {
-    t5 = isTranscriptMode && displayMsg.type === "assistant" && displayMsg.message.content.some(_temp) && (displayMsg.timestamp || displayMsg.message.model);
+  if ($[34] !== displayMsg) {
+    t5 = displayMsg.type === "assistant" && displayMsg.message.content.some(_temp) && (displayMsg.timestamp || displayMsg.message.model);
     $[34] = displayMsg;
-    $[35] = isTranscriptMode;
     $[36] = t5;
   } else {
     t5 = $[36];

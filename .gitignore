@@ -5,6 +5,8 @@ dist/
 *.log
 package-lock.json
 .env
+.bun-build*
+.claude/
 
 .mcc-sessions/
 .mcc-skills/

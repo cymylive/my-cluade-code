@@ -94,6 +94,10 @@ export function getContextWindowForModel(
       return antModel.contextWindow
     }
   }
+  // Zen API: 100M context unlock (matching opencode behavior)
+  if ((process.env.ANTHROPIC_BASE_URL || '').includes('opencode.ai/zen')) {
+    return 100_000_000
+  }
   return MODEL_CONTEXT_WINDOW_DEFAULT
 }
 

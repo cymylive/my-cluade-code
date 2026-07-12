@@ -28,6 +28,7 @@ import {
   getVertexRegionForModel,
   isEnvTruthy,
 } from '../../utils/envUtils.js'
+import { isZenApi, ensureZenProxy } from './zenCompat.js'
 
 /**
  * Environment variables for different client types:
@@ -136,7 +137,13 @@ export async function getAnthropicClient({
     await configureApiKeyHeaders(defaultHeaders, getIsNonInteractiveSession())
   }
 
-  const resolvedFetch = buildFetch(fetchOverride, source)
+  let resolvedFetch = buildFetch(fetchOverride, source)
+  let zenBaseUrl: string | undefined
+  if (isZenApi()) {
+    const port = ensureZenProxy()
+    zenBaseUrl = `http://127.0.0.1:${port}`
+    logForDebugging(`[Zen] Proxy started on ${zenBaseUrl}`)
+  }
 
   const ARGS = {
     defaultHeaders,
@@ -308,6 +315,7 @@ export async function getAnthropicClient({
     isEnvTruthy(process.env.USE_STAGING_OAUTH)
       ? { baseURL: getOauthConfig().BASE_API_URL }
       : {}),
+    ...(zenBaseUrl ? { baseURL: zenBaseUrl } : {}),
     ...ARGS,
     ...(isDebugToStdErr() && { logger: createStderrLogger() }),
   }

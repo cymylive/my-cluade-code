@@ -1,14 +1,25 @@
 import memoize from 'lodash-es/memoize.js'
 import { homedir } from 'os'
-import { join } from 'path'
+import { dirname, join } from 'path'
+import { mkdirSync } from 'fs'
+
+function exeDir(): string {
+  try {
+    const p = process.execPath || process.argv[0] || ''
+    if (p) return dirname(p)
+  } catch {}
+  return homedir()
+}
 
 // Memoized: 150+ callers, many on hot paths. Keyed off CLAUDE_CONFIG_DIR so
 // tests that change the env var get a fresh value without explicit cache.clear.
 export const getClaudeConfigHomeDir = memoize(
   (): string => {
-    return (
-      process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), '.claude')
+    const dir = (
+      process.env.CLAUDE_CONFIG_DIR ?? join(exeDir(), '.claude')
     ).normalize('NFC')
+    try { mkdirSync(dir, { recursive: true }) } catch {}
+    return dir
   },
   () => process.env.CLAUDE_CONFIG_DIR,
 )

@@ -306,11 +306,22 @@ function StatusLineInner({
   // Get padding from settings or default to 0
   const paddingX = settings?.statusLine?.padding ?? 0;
 
+  const mcpClients = useAppState(s => s.mcp.clients);
+  const hasMcpConnected = mcpClients.some(c => c.type === 'connected');
+
+  // Permission mode dot color
+  const permissionDotColor = permissionMode === 'accept' ? 'success'
+    : permissionMode === 'bypassPermissions' ? 'warning'
+    : permissionMode === 'plan' ? 'planMode'
+    : 'warning';
+
   // StatusLine must have stable height in fullscreen — the footer is
   // flexShrink:0 so a 0→1 row change when the command finishes steals
   // a row from ScrollBox and shifts content. Reserve the row while loading
   // (same trick as PromptInputFooterLeftSide).
   return <Box paddingX={paddingX} gap={2}>
+      <Text color={hasMcpConnected ? 'success' : 'subtle'}>●</Text>
+      <Text color={permissionDotColor}>●</Text>
       {statusLineText ? <Text dimColor wrap="truncate">
           <Ansi>{statusLineText}</Ansi>
         </Text> : isFullscreenEnvEnabled() ? <Text> </Text> : null}

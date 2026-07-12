@@ -13,7 +13,7 @@ export function MessageTimestamp(t0) {
     message,
     isTranscriptMode
   } = t0;
-  const shouldShowTimestamp = isTranscriptMode && message.timestamp && message.type === "assistant" && message.message.content.some(_temp);
+  const shouldShowTimestamp = message.timestamp && message.type === "assistant" && message.message.content.some(_temp);
   if (!shouldShowTimestamp) {
     return null;
   }

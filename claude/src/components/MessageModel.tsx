@@ -13,7 +13,7 @@ export function MessageModel(t0) {
     message,
     isTranscriptMode
   } = t0;
-  const shouldShowModel = isTranscriptMode && message.type === "assistant" && message.message.model && message.message.content.some(_temp);
+  const shouldShowModel = message.type === "assistant" && message.message.model && message.message.content.some(_temp);
   if (!shouldShowModel) {
     return null;
   }

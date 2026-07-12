@@ -131,6 +131,21 @@ export function ThemePicker(t0) {
     }, {
       label: "Light mode (ANSI colors only)",
       value: "light-ansi"
+    }, {
+      label: "豆沙绿护眼",
+      value: "livecode"
+    }, {
+      label: "深色霓虹磨砂",
+      value: "livecode2"
+    }, {
+      label: "暖沙浅色",
+      value: "livecode3"
+    }, {
+      label: "晴空蓝浅色",
+      value: "livecode4"
+    }, {
+      label: "淡紫雾浅色",
+      value: "livecode5"
     }];
     $[7] = t10;
   } else {

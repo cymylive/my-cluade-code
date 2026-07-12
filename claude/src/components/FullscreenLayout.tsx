@@ -33,6 +33,10 @@ type Props = {
   scrollable: ReactNode;
   /** Content pinned to the bottom (spinner, prompt, permissions) */
   bottom: ReactNode;
+  /** Optional sidebar panel on the right side */
+  sidebar?: ReactNode;
+  /** Whether sidebar is visible */
+  sidebarVisible?: boolean;
   /** Content rendered inside the ScrollBox after messages — user can scroll
    *  up to see context while it's showing (used by PermissionRequest). */
   overlay?: ReactNode;
